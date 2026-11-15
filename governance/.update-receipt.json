@@ -1,0 +1,35 @@
+{
+  "receipt_version": "0.1",
+  "receipt_type": "ai_governance_update",
+  "tool": "external_governance_submodule_updater",
+  "tool_mode": "apply",
+  "repo_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice",
+  "framework_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice\\ai-governance-framework",
+  "framework_before": "5e6985c6f7786b7e609f8c29df209207c1d55e68",
+  "framework_after": "ea2da76b90177ffdf977f1a900f9b1555b358f65",
+  "lock_adopted_commit": "ea2da76b90177ffdf977f1a900f9b1555b358f65",
+  "lock_matches_checkout": true,
+  "update_status": "updated",
+  "generated_at_utc": "2026-11-15T01:30:09Z",
+  "claim_boundary": [
+    "receipt is review evidence, not proof",
+    "no fetch truth is implied unless explicitly recorded",
+    "consumer repo adoption is not proven complete"
+  ],
+  "not_claimed": [
+    "full governance adoption",
+    "hook/CI enforcement",
+    "memory completeness",
+    "domain correctness",
+    "release readiness"
+  ],
+  "remote_evidence": {
+    "target_ref": "origin/main",
+    "fetch_remote": "origin",
+    "fetch_ref": "main",
+    "target_source": "fresh_remote_fetch_head",
+    "target_fresh_upstream_verified": true,
+    "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
+    "target_head": "ea2da76b90177ffdf977f1a900f9b1555b358f65"
+  }
+}

@@ -304,7 +304,7 @@ async function loadWordReviews() {
         reviewIncomplete = true;
     }
     try {
-        reviewWords = readVocabulary(recordStorage).words;
+        reviewWords = readVocabulary(recordStorage, { local: !cloud }).words;
     } catch {
         reviewWords = [];
         reviewIncomplete = true;

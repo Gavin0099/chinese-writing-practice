@@ -1,6 +1,6 @@
-import { bookLabel, readVocabulary } from './vocabularyData.mjs';
-import { cloudPageUrl, openPageStorage } from './cloudStorage.mjs';
-import { examTypeTitles, isExamType } from './examData.mjs';
+import { bookLabel, readVocabulary, updateVocabulary, vocabularyStorageKey } from './vocabularyData.mjs';
+import { cloudPageUrl, formatCloudSaveNotice, openPageStorage } from './cloudStorage.mjs';
+import { correctExamQuestion, removeExamQuestion, examTypeTitles, isExamType } from './examData.mjs';
 
 const byId = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -77,7 +77,7 @@ function renderPage(exam, offset, perPage, answer) {
 
 try {
     const cloud = await openPageStorage();
-    const exam = (cloud ? readVocabulary(cloud, { local: false }) : readVocabulary()).exams.find(record => record.id === params.get('id'));
+    let exam = (cloud ? readVocabulary(cloud, { local: false }) : readVocabulary()).exams.find(record => record.id === params.get('id'));
     if (!exam) throw new Error('這個瀏覽器找不到該份考卷。請從老師詞庫的考卷紀錄開啟。');
     const selected = ['questions', 'answers'].includes(params.get('part')) ? params.get('part') : 'both';
     const bookPath = `vocabulary.html?${new URLSearchParams({ book: exam.book.id })}`;
@@ -92,16 +92,111 @@ try {
     }
     const title = selected === 'questions' ? '考卷預覽' : selected === 'answers' ? '解答預覽' : '考卷與解答預覽';
     byId('previewHeading').textContent = title;
-    byId('examSummary').textContent = `${bookLabel(exam.book)} · 第 ${exam.from}～${exam.to} 課 · ${exam.count} 題 · 種子 ${exam.seed}`;
     document.title = `${exam.book.name} 第 ${exam.from}～${exam.to} 課 ${title.replace('預覽', '')}`;
-    // The answer's lesson references can wrap beside longer terms.
-    const perPage = exam.questions.some(question => Array.from(question.word).length > 8) ? 12 : 15;
-    for (const answer of [false, true]) {
-        if ((answer && selected === 'questions') || (!answer && selected === 'answers')) continue;
-        for (let offset = 0; offset < exam.questions.length; offset += perPage) {
-            byId('examPages').append(renderPage(exam, offset, perPage, answer));
+    function renderExam() {
+        byId('examSummary').textContent = `${bookLabel(exam.book)} · 第 ${exam.from}～${exam.to} 課 · ${exam.count} 題 · 種子 ${exam.seed}`;
+        byId('examPages').replaceChildren();
+        // Recompute after every correction: long terms need more vertical room.
+        const perPage = exam.questions.some(question => Array.from(question.word).length > 8) ? 12 : 15;
+        for (const answer of [false, true]) {
+            if ((answer && selected === 'questions') || (!answer && selected === 'answers')) continue;
+            for (let offset = 0; offset < exam.questions.length; offset += perPage) {
+                byId('examPages').append(renderPage(exam, offset, perPage, answer));
+            }
         }
     }
+    function status(message, error = false) {
+        byId('correctionStatus').textContent = message;
+        byId('correctionStatus').toggleAttribute('data-error', error);
+    }
+    function renderEditor() {
+        byId('correctionQuestions').replaceChildren(...exam.questions.map((question, index) => {
+            const form = node('form');
+            const group = node('fieldset', 'correction-question');
+            group.append(node('legend', '', `第 ${index + 1} 題`));
+            const fields = {};
+            for (const [name, label, value] of [
+                ['word', '詞語', question.word],
+                ['pronunciation', '注音（空格分隔）', question.pronunciation.join(' ')],
+                ['blanks', '挖空位置（逗號分隔，從 1 起算）', question.blanks.join(', ')]
+            ]) {
+                const wrapper = node('label', '', label);
+                const input = node('input');
+                input.name = name;
+                input.value = value;
+                input.required = true;
+                fields[name] = input;
+                wrapper.append(input);
+                group.append(wrapper);
+            }
+            const apply = node('button', '', '套用');
+            apply.type = 'submit';
+            const remove = node('button', '', '刪除這題');
+            remove.type = 'button';
+            remove.disabled = exam.questions.length === 1;
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                try {
+                    const raw = fields.blanks.value.trim();
+                    const blanks = raw ? raw.split(/[,，]/u).map(value => /^\d+$/u.test(value.trim()) ? Number(value.trim()) : NaN) : [];
+                    exam = correctExamQuestion(exam, index, {
+                        word: fields.word.value, pronunciation: fields.pronunciation.value, blanks
+                    });
+                    renderExam();
+                    status(`已套用第 ${index + 1} 題，尚未儲存校正結果。`);
+                } catch (error) { status(error.message, true); }
+            });
+            remove.addEventListener('click', () => {
+                try {
+                    exam = removeExamQuestion(exam, index);
+                    renderExam();
+                    renderEditor();
+                    byId('correctionQuestions').querySelector('input')?.focus();
+                    status(`已刪除第 ${index + 1} 題，尚未儲存校正結果。`);
+                } catch (error) { status(error.message, true); }
+            });
+            group.append(apply, remove);
+            form.append(group);
+            return form;
+        }));
+    }
+    byId('toggleCorrection').addEventListener('click', () => {
+        const panel = byId('correctionPanel');
+        panel.hidden = !panel.hidden;
+        byId('toggleCorrection').setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    byId('saveCorrections').addEventListener('click', async () => {
+        const panel = byId('correctionPanel');
+        if (panel.inert) return;
+        panel.inert = true;
+        panel.setAttribute('aria-busy', 'true');
+        byId('saveCorrections').disabled = true;
+        status('正在儲存校正結果…');
+        try {
+            const update = data => {
+                const index = data.exams.findIndex(record => record.id === exam.id);
+                if (index < 0) throw new Error('這份考卷已被刪除，本次未儲存。請回到老師詞庫重新開啟。');
+                data.exams[index] = exam;
+            };
+            let outcome;
+            if (cloud) {
+                const next = readVocabulary(cloud, { local: false });
+                update(next);
+                outcome = await cloud.setItem(vocabularyStorageKey, JSON.stringify(next));
+            } else {
+                await updateVocabulary(update);
+            }
+            status(`校正結果${cloud ? formatCloudSaveNotice(outcome) : '已儲存於此瀏覽器'}。`);
+        } catch (error) {
+            status(error instanceof DOMException ? '無法儲存。請檢查瀏覽器是否允許儲存網站資料。' : error.message, true);
+        } finally {
+            panel.inert = false;
+            panel.removeAttribute('aria-busy');
+            byId('saveCorrections').disabled = false;
+        }
+    });
+    renderExam();
+    renderEditor();
     byId('examControls').hidden = false;
     byId('printExam').addEventListener('click', () => window.print());
 } catch (error) {

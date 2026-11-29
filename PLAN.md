@@ -17,6 +17,7 @@
 
 ## Active Sprint
 
+- 2026-11-29 EX-02：`feat/ex02-manual-question-correction` 已實作考卷人工校正／刪題、乾淨 A4 考卷與解答即時重排及選擇儲存；沿用 EX-01 本機 v2 exclusive Web Lock／雲端 v1 expected-revision 邊界。新增 13 項 EX-02 測試，全套 `node --test tests/*.test.mjs` **195 通過、0 失敗、0 跳過**；[測試 receipt](artifacts/evidence/test-results/ex02-full.json) 與壓縮原始輸出保留。屬 Node／VM DOM／儲存／RPC doubles 證據，未宣稱真實桌面 Chrome／PDF／紙本／iPhone Safari 或真實雲端驗收；獨立審查由 Orchestrator 另啟，未提交／推送、未改框架。
 - [x] PDF-01／PDF-02 的裁切修正與桌面 Chrome 驗證紀錄已由 PR #17（`ceff1a4`）整合；main 保留 A4 擷取、等比縮放與置中。iPhone Safari 與紙本仍待驗。[PDF 工單](work/tickets/pdf-download-crop.md)
 - [x] REL-01／REL-02 的私人站來源封存、重建說明及審查紀錄已由 PR #17 整合；來源 `72f4be2` 已在 main 歷史中。此為來源交付狀態，非正式發布或實機 QA 完成。[交付工單](work/tickets/release-stabilization.md)
 - QA-01 驗證實體紙本與 iPhone Safari 備份還原，紀錄實機結果。

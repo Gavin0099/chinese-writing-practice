@@ -42,7 +42,8 @@ const examSource = (await readFile(new URL('../exam.mjs', import.meta.url), 'utf
     .replace(/^import\s+\{[^}]+\}\s+from\s+'[^']+';/gm, '');
 async function preview(storage, id = exam.id, cloud = null) {
     const nodes = new Map(['backToBook', 'recordReview', 'both', 'questions', 'answers', 'previewHeading',
-        'examSummary', 'examPages', 'examControls', 'printExam', 'previewError'].map(id => [id, new NodeDouble()]));
+        'examSummary', 'examPages', 'examControls', 'printExam', 'previewError', 'toggleCorrection',
+        'correctionPanel', 'correctionQuestions', 'correctionStatus', 'saveCorrections'].map(id => [id, new NodeDouble()]));
     await runInNewContext(`(async () => {${examSource}\n})()`, {
         document: { getElementById: id => nodes.get(id), createElement: tag => new NodeDouble(tag) },
         location: { search: `?id=${id}`, href: 'http://localhost/exam.html' }, URLSearchParams,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { vocabularyStorageKey } from '../../vocabularyData.mjs';
+import { readLocalVocabularyRaw, vocabularyStorageKey } from '../../vocabularyData.mjs';
 import { localLocks } from './local-locks.mjs';
 
 // DOM seam test using the repo's existing node:vm approach. Run the whole page
@@ -98,7 +98,7 @@ export async function boot(values = new Map(), options = {}) {
         setTimeout: callback => timers.push(callback),
         cloudPageUrl: path => { const url = new URL(path, 'http://localhost/vocabulary.html'); url.searchParams.set('cloud', '1'); return url.href; },
         openPageStorage: async () => options.cloud ?? null, initPhotoImport: () => ({ reset() {} }),
-        readVocabulary: (supplied = storage) => bindings.readVocabulary(supplied),
+        readVocabulary: (supplied = storage, options) => bindings.readVocabulary(supplied, options),
         updateVocabulary: (update, supplied = storage) => bindings.updateVocabulary(update, supplied,
             options.locks === undefined ? localLocks : options.locks)
     };
@@ -107,7 +107,8 @@ export async function boot(values = new Map(), options = {}) {
     get('shareDetails').open = true;
     await get('shareDetails').fire('toggle');
     return { get, values, storage, downloads, timers,
-        read: () => { const raw = (options.cloud ?? storage).getItem(vocabularyStorageKey); return raw === null ? null : JSON.parse(raw); },
+        read: () => { const raw = options.cloud ? options.cloud.getItem(vocabularyStorageKey) : readLocalVocabularyRaw(storage);
+            return raw === null ? null : JSON.parse(raw); },
         async choose(selectedFile) { get('shareFile').files = selectedFile ? [selectedFile] : []; await get('shareFile').fire('change'); },
         async submit() { await get('shareImportForm').fire('submit'); }
     };

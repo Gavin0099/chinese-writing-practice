@@ -1,7 +1,8 @@
 import { courseKey } from './characterLookup.mjs';
 import { isExamType } from './examData.mjs';
 import { isWritingHistory, progressStorageKey, readProgress, writingStorageKey } from './learningData.mjs';
-import { makeBook, makeWord, readVocabulary, vocabularyStorageKey, withLocalVocabularyLock, wordIdentity } from './vocabularyData.mjs';
+import { localVocabularyStorageKey, makeBook, makeWord, readLocalVocabularyRaw, readVocabulary,
+    vocabularyStorageKey, withLocalVocabularyLock, wordIdentity } from './vocabularyData.mjs';
 
 const format = 'chinese-writing-practice-backup';
 const version = 1;
@@ -109,11 +110,11 @@ export function downloadBackupFile(backup, draft = false) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function exportBackup(storage = localStorage) {
+export function exportBackup(storage = localStorage, { local = true } = {}) {
     const savedProgress = JSON.parse(storage.getItem(progressStorageKey));
     const teachingProgress = savedProgress === null ? readProgress(null) : Array.isArray(savedProgress?.records)
         ? savedProgress : { activeKey: courseKey(savedProgress), records: [savedProgress] };
-    return validateBackup({ format, version, exportedAt: new Date().toISOString(), vocabulary: readVocabulary(storage),
+    return validateBackup({ format, version, exportedAt: new Date().toISOString(), vocabulary: readVocabulary(storage, { local }),
         teachingProgress,
         writingRecords: JSON.parse(storage.getItem(writingStorageKey)) ?? {} });
 }
@@ -135,7 +136,8 @@ export function backupCounts(backup) {
 }
 
 export function readBackupTarget(storage = localStorage) {
-    return Object.fromEntries(Object.values(backupSections).map(key => [key, storage.getItem(key)]));
+    return Object.fromEntries(Object.values(backupSections).map(key =>
+        [key, key === vocabularyStorageKey ? readLocalVocabularyRaw(storage) : storage.getItem(key)]));
 }
 
 export async function restoreBackup(backup, expected, storage = localStorage, locks = globalThis.navigator?.locks) {
@@ -149,7 +151,12 @@ function restoreValidatedBackup(data, expected, storage) {
         throw new Error('選擇備份後，本機資料已變更。請重新選檔再確認還原。');
     }
 
-    const updates = Object.entries(backupSections).map(([section, key]) => ({ key, previous: before[key], next: JSON.stringify(data[section]) }))
+    // Preview uses the effective local value under the stable backup section key.
+    // Rollback must instead preserve the actual destination's prior presence/value.
+    const updates = Object.entries(backupSections).map(([section, backupKey]) => {
+        const key = backupKey === vocabularyStorageKey ? localVocabularyStorageKey : backupKey;
+        return { key, previous: storage.getItem(key), next: JSON.stringify(data[section]) };
+    })
         .filter(update => update.previous !== update.next);
     // Free space first, so restoring a smaller backup works even near the storage limit.
     updates.sort((left, right) => (left.next.length - (left.previous?.length ?? 0)) -

@@ -22,7 +22,7 @@ try {
     const cloud = access && !access.isGuest ? access : null;
     const records = cloud ?? localStorage;
     const owner = cloud?.ownerId ?? 'local';
-    const vocabulary = readVocabulary(records);
+    const vocabulary = readVocabulary(records, { local: !cloud });
     const requested = new URL(location.href).searchParams.get('exam');
     const initialExam = vocabulary.exams.find(exam => exam.id === requested);
     let attempts = readAttempts(localStorage, owner);
@@ -267,7 +267,7 @@ try {
                 data.exams.push(exam);
             };
             if (cloud) {
-                const data = readVocabulary(records);
+                const data = readVocabulary(records, { local: false });
                 appendExam(data);
                 await records.setItem(vocabularyStorageKey, JSON.stringify(data));
             } else {

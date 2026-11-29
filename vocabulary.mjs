@@ -61,7 +61,7 @@ async function persist(update, messageId) {
         if (cloud) {
             main.inert = true;
             main.setAttribute('aria-busy', 'true');
-            const next = readVocabulary(cloud);
+            const next = readVocabulary(cloud, { local: false });
             update(next);
             outcome = await cloud.setItem(vocabularyStorageKey, JSON.stringify(next));
             data = next;
@@ -837,7 +837,7 @@ window.addEventListener('beforeunload', event => {
 });
 
 try {
-    data = cloud ? readVocabulary(cloud) : readVocabulary();
+    data = cloud ? readVocabulary(cloud, { local: false }) : readVocabulary();
     renderBooks();
 } catch (error) {
     notice('bookNotice', error.message, true);

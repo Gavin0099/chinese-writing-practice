@@ -1,10 +1,18 @@
 export const vocabularyStorageKey = 'write_practice_vocabulary_v1';
+export const localVocabularyStorageKey = 'write_practice_vocabulary_v2';
+export const legacyLocalVocabularyStorageKey = 'write_practice_vocabulary_v1';
 const han = /^\p{Script=Han}{1,10}$/u;
 const zhuyin = /^(?:˙[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?|[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?[ˊˇˋ˙]?)$/u;
 const explicitFirstTone = /([ㄅ-ㄩ])[\u00af\u02c9\u0304\uffe3]$/u;
 
-export function readVocabulary(storage = localStorage) {
-    const raw = storage.getItem(vocabularyStorageKey);
+// Reads never migrate. Once v2 exists, even invalid v2 must not revive legacy data.
+export function readLocalVocabularyRaw(storage = localStorage) {
+    const raw = storage.getItem(localVocabularyStorageKey);
+    return raw === null ? storage.getItem(legacyLocalVocabularyStorageKey) : raw;
+}
+
+export function readVocabulary(storage = localStorage, { local = true } = {}) {
+    const raw = local ? readLocalVocabularyRaw(storage) : storage.getItem(vocabularyStorageKey);
     if (raw === null) return { books: [], words: [], exams: [] };
     let data;
     try {
@@ -24,14 +32,14 @@ export async function withLocalVocabularyLock(operation, locks = globalThis.navi
     if (typeof locks?.request !== 'function') {
         throw new Error('此瀏覽器無法安全協調多分頁儲存（需要 Web Locks）。本次未寫入；請改用支援 Web Locks 的瀏覽器並以 HTTPS 或 localhost 開啟網站。');
     }
-    return locks.request(vocabularyStorageKey, { mode: 'exclusive' }, operation);
+    return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, operation);
 }
 
 export async function updateVocabulary(update, storage = localStorage, locks = globalThis.navigator?.locks) {
     return withLocalVocabularyLock(() => {
         const data = readVocabulary(storage);
         update(data);
-        storage.setItem(vocabularyStorageKey, JSON.stringify(data));
+        storage.setItem(localVocabularyStorageKey, JSON.stringify(data));
         return data;
     }, locks);
 }

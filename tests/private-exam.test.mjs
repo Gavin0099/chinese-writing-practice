@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { boot, NodeDouble } from './helpers/vocabulary-page.mjs';
-import { bookLabel, readVocabulary, updateVocabulary, vocabularyStorageKey } from '../vocabularyData.mjs';
+import { bookLabel, localVocabularyStorageKey, readVocabulary, updateVocabulary, vocabularyStorageKey } from '../vocabularyData.mjs';
 import { examTypeTitles, isExamType } from '../examData.mjs';
 import { backupCounts, downloadBackupFile, exportBackup, parseBackup, readBackupTarget, restoreBackup as restoreLocalBackup } from '../backupData.mjs';
 import { openFamilyStorage } from '../cloudStorage.mjs';
@@ -48,7 +48,7 @@ async function preview(storage, id = exam.id, cloud = null) {
         location: { search: `?id=${id}`, href: 'http://localhost/exam.html' }, URLSearchParams,
         bookLabel, examTypeTitles, isExamType,
         cloudPageUrl: path => { const url = new URL(path, 'http://localhost/exam.html'); url.searchParams.set('cloud', '1'); return url.href; },
-        readVocabulary: supplied => readVocabulary(supplied ?? storage), openPageStorage: async () => cloud,
+        readVocabulary: (supplied = storage, options) => readVocabulary(supplied, options), openPageStorage: async () => cloud,
         window: { print() {} }
     });
     return nodes;
@@ -82,7 +82,7 @@ test('EX-01 generation persists the fixed snapshot, lists newest first per class
         ['exam.html?id=import-2', 'exam.html?id=import-1']);
     const saved = ui.read();
     // Characterization of V-03's existing snapshot independence and reopen path.
-    values.set(vocabularyStorageKey, JSON.stringify({ ...saved, words: [] }));
+    values.set(localVocabularyStorageKey, JSON.stringify({ ...saved, words: [] }));
     ui = await boot(values);
     await selectBook(ui);
     assert.equal(ui.get('examPanel').hidden, true);
@@ -112,6 +112,7 @@ test('EX-01 cancel leaves storage untouched; delete removes only the selected ex
     assert.ok(remove(rows(ui)[0]), 'saved exam needs a delete action');
     await remove(rows(ui)[1]).fire('click');
     assert.equal(values.get(vocabularyStorageKey), before);
+    assert.equal(values.has(localVocabularyStorageKey), false);
     assert.match(confirmation, /3.*1.*fixed-ex01/);
     accept = true;
     await remove(rows(ui)[1]).fire('click');
@@ -270,7 +271,7 @@ test('EX-01 offline UI queues save and delete durably across reopen then replays
     assert.match(ui.get('examHistoryNotice').textContent, /暫存於本機.*待連線/);
     await cloud.close();
     cloud = await f.open(options);
-    assert.deepEqual(readVocabulary(cloud).exams, []);
+    assert.deepEqual(readVocabulary(cloud, { local: false }).exams, []);
     f.retry(false);
     timestamp += 100;
     assert.deepEqual(await cloud.sync(), { status: 'synced', revision: 2 });
@@ -287,6 +288,84 @@ function mapStorage(values) {
         get length() { return values.size; }, key: index => [...values.keys()][index] };
 }
 const sibling = { ...exam, id: 'sibling', seed: 'sibling-seed' };
+test('EX-01 Option A reads legacy data without writing, then cuts over inside the exclusive v2 lock', async () => {
+    const key = 'write_practice_vocabulary_v2';
+    const initial = { books: [book, otherBook], words: [word], exams: [exam, otherExam] };
+    const values = local(initial), storage = mapStorage(values);
+    const legacy = values.get(vocabularyStorageKey);
+    let held = false;
+    const accesses = [];
+    const getItem = storage.getItem, setItem = storage.setItem;
+    storage.getItem = name => { accesses.push({ name, held }); return getItem(name); };
+    storage.setItem = (name, value) => {
+        assert.equal(held, true, 'first cutover write must hold the lock');
+        assert.equal(name, key);
+        return setItem(name, value);
+    };
+    assert.deepEqual(readVocabulary(storage), initial);
+    assert.equal(values.has(key), false, 'a read must work even without Web Locks');
+    accesses.length = 0;
+    const locks = { async request(name, options, operation) {
+        assert.equal(name, key);
+        assert.deepEqual(options, { mode: 'exclusive' });
+        held = true;
+        try { return await operation(); } finally { held = false; }
+    } };
+    const result = await updateVocabulary(data => { data.exams = [otherExam]; }, storage, locks);
+    assert.deepEqual(accesses, [{ name: key, held: true }, { name: vocabularyStorageKey, held: true }]);
+    assert.deepEqual(result, { ...initial, exams: [otherExam] });
+    assert.deepEqual(JSON.parse(values.get(key)), result);
+    assert.equal(values.get(vocabularyStorageKey), legacy, 'legacy data must never be overwritten or deleted');
+});
+
+test('EX-01 Option A an unlocked old-tab v1 overwrite cannot resurrect a deleted exam after v2 cutover', async () => {
+    const key = 'write_practice_vocabulary_v2';
+    const initial = { books: [book], words: [word], exams: [exam, sibling] };
+    const values = local(initial), ui = await boot(values);
+    const stale = values.get(vocabularyStorageKey);
+    await remove(rows(ui)[1]).fire('click');
+    assert.deepEqual(ui.read(), { ...initial, exams: [sibling] });
+    assert.equal(values.get(vocabularyStorageKey), stale);
+    const cutover = values.get(key);
+    assert.equal(typeof cutover, 'string');
+    const target = readBackupTarget(ui.storage);
+    // An un-reloaded pre-deployment tab writes v1 directly, without any lock.
+    values.set(vocabularyStorageKey, JSON.stringify({ ...initial, words: [] }));
+    assert.equal(values.get(key), cutover);
+    assert.deepEqual(readBackupTarget(ui.storage), target);
+    assert.deepEqual(exportBackup(ui.storage).vocabulary, { ...initial, exams: [sibling] });
+    const reloaded = await boot(values);
+    assert.deepEqual(reloaded.read(), { ...initial, exams: [sibling] });
+    assert.match((await preview(reloaded.storage)).get('previewError').textContent, /找不到/);
+    await updateVocabulary(data => { data.words.push({ ...word, id: 'new-word', word: '雨天' }); }, reloaded.storage, localLocks);
+    assert.deepEqual(reloaded.read().exams, [sibling]);
+    assert.deepEqual(reloaded.read().words.map(item => item.id), ['word-a', 'new-word']);
+});
+
+test('EX-01 Option A an existing empty or invalid v2 never falls back to populated legacy v1', async () => {
+    const key = 'write_practice_vocabulary_v2';
+    for (const raw of [JSON.stringify({ books: [], words: [], exams: [] }), '', 'null', '{}', '{']) {
+        const values = local(oldBackup.vocabulary), storage = mapStorage(values);
+        values.set(key, raw);
+        const before = [...values.entries()];
+        const getItem = storage.getItem;
+        storage.getItem = name => {
+            assert.notEqual(name, vocabularyStorageKey, 'v1 must not even be read once v2 exists');
+            return getItem(name);
+        };
+        if (raw.startsWith('{"books"')) {
+            assert.deepEqual(readVocabulary(storage), { books: [], words: [], exams: [] });
+            assert.deepEqual(exportBackup(storage).vocabulary, { books: [], words: [], exams: [] });
+        } else {
+            assert.throws(() => readVocabulary(storage), /無法讀取已儲存/);
+            assert.throws(() => exportBackup(storage), /無法讀取已儲存/);
+            await assert.rejects(updateVocabulary(() => assert.fail('invalid v2 must not be mutated'), storage, localLocks), /無法讀取已儲存/);
+        }
+        assert.equal(readBackupTarget(storage)[vocabularyStorageKey], raw);
+        assert.deepEqual([...values.entries()], before);
+    }
+});
+
 test('EX-01 F2 latest selected exam is removed, not array index zero', async () => {
     const ui=await boot(local({ books:[book], words:[word], exams:[exam,sibling] }));
     await remove(rows(ui)[0]).fire('click');
@@ -507,7 +586,7 @@ test('EX-01 F1 backup UI waits for the lock, prevents double-click and reports u
     const values = local(), storage = mapStorage(values), locks = createLocks();
     let release;
     const barrier = new Promise(resolve => { release = resolve; });
-    const held = locks.request(vocabularyStorageKey, { mode: 'exclusive' }, () => barrier);
+    const held = locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, () => barrier);
     const ui = await bootBackup(storage, locks);
     const before = readBackupTarget(storage);
     const restoring = ui.get('restoreBackup').fire('click');
@@ -629,6 +708,39 @@ test('EX-01 F3 without Web Locks cloud exam generation and deletion succeed thro
         assert.deepEqual(f.snapshot().writingRecords, oldBackup.writingRecords);
         assert.deepEqual(f.drafts, []);
         assert.deepEqual([...values.entries()], beforeLocal);
+    } finally { await cloud.close(); }
+});
+
+test('EX-01 Option A cloud reads, writes and backup export use only the unchanged v1 section key', async () => {
+    const f = server(), cloud = await f.open();
+    const getItem = cloud.getItem, setItem = cloud.setItem;
+    const reads = [], writes = [];
+    cloud.getItem = key => {
+        assert.notEqual(key, 'write_practice_vocabulary_v2');
+        reads.push(key);
+        return getItem(key);
+    };
+    cloud.setItem = (key, value) => {
+        assert.equal(key, 'write_practice_vocabulary_v1');
+        writes.push(key);
+        return setItem(key, value);
+    };
+    const localData = { books: [otherBook], words: [], exams: [otherExam] };
+    const values = new Map([[localVocabularyStorageKey, JSON.stringify(localData)]]);
+    const before = [...values.entries()];
+    try {
+        const ui = await boot(values, { cloud, locks: null });
+        await generate(ui);
+        assert.deepEqual(readVocabulary(cloud, { local: false }).exams, [exam]);
+        assert.equal((await preview(ui.storage, exam.id, cloud)).get('examPages').children.length, 2);
+        const backup = exportBackup(cloud, { local: false });
+        assert.deepEqual(backup, { ...oldBackup, exportedAt: backup.exportedAt,
+            vocabulary: { books: [book], words: [word], exams: [exam] } });
+        await remove(rows(ui)[0]).fire('click');
+        assert.deepEqual(f.snapshot().vocabulary.exams, []);
+        assert.deepEqual(writes, ['write_practice_vocabulary_v1', 'write_practice_vocabulary_v1']);
+        assert.ok(reads.includes('write_practice_vocabulary_v1'));
+        assert.deepEqual([...values.entries()], before);
     } finally { await cloud.close(); }
 });
 

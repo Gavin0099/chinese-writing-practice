@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { vocabularyStorageKey } from '../vocabularyData.mjs';
+import { localVocabularyStorageKey, vocabularyStorageKey } from '../vocabularyData.mjs';
 import { vocabularyShareMaxBytes } from '../vocabularyShare.mjs';
 
 import { boot } from './helpers/vocabulary-page.mjs';
@@ -209,4 +209,24 @@ test('UI storage failure preserves the previous value and preview; retry applies
     await ui.submit();
     assert.deepEqual(ui.read(), saved);
     assert.deepEqual((await boot(values)).read(), saved);
+});
+
+test('Option A share import cuts over legacy v1 and later imports ignore unlocked old-tab v1 overwrites', async () => {
+    const initial = { books: [target], words: [], exams: [] };
+    const legacy = JSON.stringify(initial);
+    const values = new Map([[vocabularyStorageKey, legacy]]);
+    const ui = await boot(values);
+    await ui.choose(file(JSON.stringify({ ...share, words: [sunny] })));
+    await ui.submit();
+    const saved = ui.read();
+    assert.deepEqual(saved.words, [{ ...sunny, id: 'import-1', bookId: target.id, confirmed: false }]);
+    assert.equal(values.get(vocabularyStorageKey), legacy);
+    assert.deepEqual(JSON.parse(values.get(localVocabularyStorageKey)), saved);
+    values.set(vocabularyStorageKey, JSON.stringify({ books: [], words: [], exams: [] }));
+    assert.deepEqual((await boot(values)).read(), saved);
+    await ui.choose(file(JSON.stringify({ ...share, words: [rain] })));
+    await ui.submit();
+    assert.deepEqual(ui.read().words, [...saved.words, { ...rain, id: 'import-2', bookId: target.id, confirmed: false }]);
+    assert.deepEqual(ui.read().books, [target]);
+    assert.deepEqual((await boot(values)).read(), ui.read());
 });

@@ -77,7 +77,7 @@ function renderPage(exam, offset, perPage, answer) {
 
 try {
     const cloud = await openPageStorage();
-    const exam = (cloud ? readVocabulary(cloud) : readVocabulary()).exams.find(record => record.id === params.get('id'));
+    const exam = (cloud ? readVocabulary(cloud, { local: false }) : readVocabulary()).exams.find(record => record.id === params.get('id'));
     if (!exam) throw new Error('這個瀏覽器找不到該份考卷。請從老師詞庫的考卷紀錄開啟。');
     const selected = ['questions', 'answers'].includes(params.get('part')) ? params.get('part') : 'both';
     const bookPath = `vocabulary.html?${new URLSearchParams({ book: exam.book.id })}`;

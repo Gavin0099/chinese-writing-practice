@@ -2,10 +2,12 @@
 
 Owner 授權：C334-S2/S3 Work Item 3；分支 `feat/c334-wi3-ex01-private-exam`，基準 `27343bb3`。本工單先定義規格，再以固定期望測試實作；不包含部署、資料庫變更或提交。
 
+2026-11-29 追加授權：Owner 明確核准 **Option A（One-Way Local Storage Key Cutover v1 → v2）**；本輪以同分支 HEAD `9efbe7f97c23dfd8d13c52892e439bc7a4020f4a` 為基準，L2 多分頁資料完整性 bugfix。此授權取代先前「不新增本機 key」及 F3 僅文件／驗證的限制，只改本機儲存 key 與讀寫路由；雲端／備份格式、schema／migration／RLS 不變。Orchestrator 在 sandbox 外提交及執行 L2 獨立複核；本輪不 commit／push、不改 `ai-governance-framework/`。
+
 ## 已存在與本次增量
 
 - V-03 的 `vocabulary.mjs` 在「產生考卷」時已將 `makeExam` 的完整快照寫入 `vocabulary.exams`，不是只有種子。班級內已有反向排列的考卷紀錄、時間／課次／題數／種子、非預設題型標示與開啟連結；清單本已獨立於出卷表單，刪光詞條或切工作區後仍可開原卷。`exam.mjs` 按 ID 讀快照，支援考卷／解答；修改原詞條不會重抽原卷。AUTH-07 已記錄原卷重開的歷史驗收，不當作本次新功能。
-- `write_practice_vocabulary_v1` 保存 `{ books, words, exams }`；備份 v1 已含考卷，`backupData.mjs` 驗證、下載、還原及失敗回復均已存在。雲端 `openFamilyStorage` 透過既有 `read_family_backup`／`save_family_backup` 與家庭 revision 保存整份備份；既有 SQL 交易支援考卷集合替換，RLS 依家庭隔離。
+- 切換前本機與雲端均用 `write_practice_vocabulary_v1` 保存 `{ books, words, exams }`；本輪只分離本機 key，見下方 Option A。備份 v1 已含考卷，`backupData.mjs` 驗證、下載、還原及失敗回復均已存在。雲端 `openFamilyStorage` 透過既有 `read_family_backup`／`save_family_backup` 與家庭 revision 保存整份備份；既有 SQL 交易支援考卷集合替換，RLS 依家庭隔離。
 - DB-04 已有 IndexedDB 快取、離線佇列、重送與衝突草稿，預設關閉；V-06 只從所選詞條與教材白名單欄位建立分享檔，沒有考卷匯出。
 - **本次增加**：明示「產生即私人保存」及保存位置；清單改稱「私人考卷」，增加空狀態、份數、逐份確認刪除與就地失敗提示。保留既有清單資訊、跨工作區及無詞條時可重開的行為。沿用既有產生即保存，不新增第二個保存按鈕或資料副本。
 
@@ -14,7 +16,7 @@ Owner 授權：C334-S2/S3 Work Item 3；分支 `feat/c334-wi3-ex01-private-exam`
 1. 選定班級後，產生有效考卷即保存快照並開啟私人清單；儲存失敗不得宣稱成功或增加清單。空白瀏覽器可先建立班級／詞語；空清單明示尚無保存考卷。
 2. 清單僅列目前班級，沿用保存順序的新到舊；切班、頁面重新載入及重開原卷均使用同一資料來源。刪除全部原詞條後仍可開啟快照，不重新抽題。
 3. 刪除按鈕須有可辨識的名稱，確認框含課次、題數及種子，說明不刪詞庫／既有錯題紀錄。取消不寫入；確認只移除指定班級的該份快照，其他考卷、詞庫、孩子紀錄不變。成功後清單與持久資料一致；失敗保留畫面及原資料，可重試。已刪除的 ID 重開顯示既有找不到考卷提示。
-4. 不新增欄位或 key：exam 沿用 `id, createdAt, book` 當時班級快照、`from, to, count, seed, questions`，及既有選填 `examType`；questions 沿用 `word, pronunciation, blanks, sources` 及選填 `target`。不加入照片、分享旗標、擁有者或新考卷型別。預設私人是既有本機／家庭存取界線，並非加密或跨家庭分享機制。
+4. 不新增資料欄位、雲端或備份 key；2026-11-29 Owner 核准的唯一 key 增量為本機 v2。exam 沿用 `id, createdAt, book` 當時班級快照、`from, to, count, seed, questions`，及既有選填 `examType`；questions 沿用 `word, pronunciation, blanks, sources` 及選填 `target`。不加入照片、分享旗標、擁有者或新考卷型別。預設私人是既有本機／家庭存取界線，並非加密或跨家庭分享機制。
 
 ## 隱私、備份與同步
 
@@ -23,7 +25,18 @@ Owner 授權：C334-S2/S3 Work Item 3；分支 `feat/c334-wi3-ex01-private-exam`
 - 備份仍為 `chinese-writing-practice-backup` version 1，結構完全不變。舊 v1（沒有 `examType`／`target`）仍能還原；保存前後及刪除後 round-trip 保留期望集合與快照。既有空資料還原及失敗回復規則不變。
 - 雲端新增／刪除都只走 `persist` → `setItem(vocabularyStorageKey, ...)` → 既有家庭備份 RPC，不直接碰表。revision 衝突不報成功，沿用下載未同步備份與重新載入；不做自動合併。
 - 離線功能未啟用時不承諾離線雲端保存。明確啟用且支援 IndexedDB／Web Locks 時，沿用既有佇列，新增／刪除結果顯示「已暫存於本機，待連線後同步」；重開能讀待同步集合，重連後依既有 FIFO／revision 同步，衝突沿用既有人工處置。登出／切帳號沿用原 session guard，不回落到別的家庭或本機資料。
-- F1 返修：本機詞庫的所有寫入（班級／詞語編輯、批次／分享／照片匯入、一般與錯詞複習出卷、刪除及備份還原）共用以 `write_practice_vocabulary_v1` 命名的 origin exclusive Web Lock；修改前在鎖內重讀，還原的預覽比對與失敗回復也在鎖內。本機模式不支援 Web Locks 時拒寫並提示改用支援瀏覽器及 HTTPS／localhost，仍可讀取原資料；一般雲端寫入沿用伺服器 expected-revision 檢查，不受此唯讀門檻限制。未改 key 或資料／備份格式。鎖只協調同 origin 且已更新的程式；舊版分頁須先重載，不能據此保證未參與鎖的舊版或手動 storage 寫入。
+- 2026-11-27 F1 返修原先讓所有本機詞庫寫入（班級／詞語編輯、批次／分享／照片匯入、一般與錯詞複習出卷、刪除及備份還原）共用 v1 origin exclusive Web Lock；只能協調已更新分頁。2026-11-29 Option A 將該鎖與本機儲存改為 v2，另以 key 隔離舊版無鎖寫入，具體規則如下。缺少 Web Locks 仍拒絕所有本機寫入並顯示提示，保留讀取與備份；一般雲端仍由 expected-revision 檢查保護。
+
+## Option A：本機 v1 → v2 單向切換（Owner 2026-11-29 核准）
+
+- 根因：未重載的部署前舊分頁不參與 Web Locks，仍能覆寫共用 v1 集合並恢復已刪考卷；只要求重載無法在技術上隔離該寫入。
+- `vocabularyStorageKey` 與 `backupSections.vocabulary` 保持 `write_practice_vocabulary_v1`；Supabase 家庭 storage 的 `getItem`／`setItem`、revision RPC 及下載備份 JSON 的 version 1／欄位完全不變。未新增 schema／migration／RLS、相依或雲端遷移。
+- 本機使用 `localVocabularyStorageKey = write_practice_vocabulary_v2`，保留 `legacyLocalVocabularyStorageKey = write_practice_vocabulary_v1`。`readLocalVocabularyRaw` 在 v2 存在時只讀 v2；僅 v2 不存在（`getItem` 為 `null`）才讀 v1。空集合不回退；空字串或損壞 v2 顯示既有讀取錯誤，不讀 v1。
+- 讀取本身不寫入、不要求鎖；首次成功修改或還原才在 v2 exclusive Web Lock 內重讀有效資料、套用更新並只寫 v2。從未覆寫或刪除 legacy v1，無鎖或鎖失敗沒有未保護寫入退路。v2 尚不存在時透明讀取既有班級、詞語與考卷。
+- 詞庫、考卷重開、學習查詢及錯詞複習的本機讀取均走切換規則；雲端讀取明確選 v1。備份匯出讀有效本機資料，舊 v1 備份還原只寫本機 v2；預覽在鎖內比對有效資料，失敗回復使用實際 v2 目的地先前的值／存在狀態。即使還原內容與 v1 相同，仍建立 v2。
+- **舊分頁本機覆寫風險已由實體 key 隔離技術緩解**：一旦 v2 建立，舊分頁無鎖寫 v1 不會恢復新版已刪考卷、覆蓋新版詞語或干擾 v2 的備份預覽。此為單向切換，舊分頁之後的 v1 修改不匯回；須重載才能繼續操作 v2。手動清除 v2／清空網站資料不在此隔離保證內。
+- 8 項新增回歸涵蓋 legacy 唯讀／鎖內首寫、舊分頁覆寫隔離、空／損壞 v2 不回退、舊備份相同內容仍切換、還原後舊寫隔離、兩種 v2 先前狀態的還原失敗回復、雲端 v1 key 及分享匯入切換；保留缺鎖拒寫和跨分頁競寫測試。產品修改前 3 項切換回歸為 0 通過／3 失敗；修改後指定全套 `node --test tests/*.test.mjs` 為 **182 通過、0 失敗、0 跳過**，exit 0。
+- 證據限 Node／VM、儲存／鎖／RPC doubles；本輪未執行 iPhone Safari、真實同時點擊、原生確認視窗、真實雲端或混合版本實機部署切換。既有 Windows Chrome S1–S4 紀錄仍只是原範圍證據，不升級為本輪驗收。L2 獨立複核、正式部署與發布核准仍未完成，EX-01 保持未完整驗收。
 
 ## WI-3 F3：Owner 核准的支援門檻（2026-11-27）
 
@@ -38,13 +51,14 @@ Owner 決策（2026-11-27 follow-up）：Web Locks 支援門檻僅適用於本�
 | 區域網路 HTTP 或缺少 Web Locks | 本機模式唯讀並顯示明確提示；一般雲端模式仍可寫入，伺服器 revision 檢查拒絕過期寫入 |
 | `file://` | 不支援／不作保證 |
 
-無 Web Locks 時，本機模式須保留資料讀取、開啟既有考卷及備份下載；所有本機寫入入口須拒寫、顯示可見提示，且原資料不變。一般雲端新增／刪除只透過既有 expected-revision RPC 寫入；過期寫入由伺服器拒絕，顯示版本衝突與重新載入提示，不回落到本機保存或恢復已刪考卷。F3 僅更新文件與驗證，若測試發現產品缺陷即停止回報，不在此修正。
+無 Web Locks 時，本機模式須保留資料讀取、開啟既有考卷及備份下載；所有本機寫入入口須拒寫、顯示可見提示，且原資料不變。一般雲端新增／刪除只透過既有 expected-revision RPC 寫入；過期寫入由伺服器拒絕，顯示版本衝突與重新載入提示，不回落到本機保存或恢復已刪考卷。2026-11-27 F3 當時僅更新文件與驗證；本輪產品修正另依 2026-11-29 Option A 授權執行。
 
 DB-04 程式核對：`cloudStorage.mjs` 的頁面入口須明確啟用離線同步，且 IndexedDB／Web Locks 均可用才傳入 `offline: true`、`requireLocks: true`。缺少能力時改走一般雲端路徑，連線寫入仍受 revision 檢查保護，但不提供離線暫存／重送；`offlineFamilySync.mjs` 在直接要求 `requireLocks: true` 而缺少 Web Locks 時拒絕初始化。此處不修改產品程式。
 
-更新後，已開啟的分頁必須重新載入；舊版分頁不使用這把鎖。
+舊版分頁不使用新版 v2 鎖，必須重新載入才能操作新版資料；v2 建立後其 v1 寫入已隔離，不再依賴重載來防止覆寫新版本機集合。
 
-- [ ] **正式發布待辦，尚未完成**：部署前須處理舊版分頁繼續寫入的風險；僅補文件不能使部署切換安全，不將此項列為已完成。
+- [x] **本機舊分頁覆寫風險技術緩解**：2026-11-29 Option A 已實作 v2 實體 key 隔離並通過上述回歸，非僅文件處置。
+- [ ] **正式發布待辦，尚未完成**：混合版本實機部署切換、其餘 Owner 實機清單與返修後 L2 獨立複核仍待完成；不以技術緩解勾選正式發布或 EX-01 完整驗收。
 
 ## 實作前停止條件檢查
 
@@ -75,7 +89,7 @@ DB-04 程式核對：`cloudStorage.mjs` 的頁面入口須明確啟用離線同�
 - [ ] 同兩裝置：確認／取消刪除、最後一份空狀態、舊連結找不到、儲存空間拒絕提示；核對鍵盤焦點、讀屏名稱及窄螢幕操作。
 - [x] Windows Chrome 本機模式同 origin 雙分頁過期畫面交錯操作：刪不同 ID 不復活、刪同 ID 提示已不存在且保留其他卷、刪卷後過期分頁新增詞語不復活且不遺失新增、兩頁重載後結果一致；S1–S4 PASS，環境、方法與限制見下方紀錄。
 - [ ] 其餘雙分頁驗收（Windows Chrome 未覆蓋項目與 iPhone Safari）：各以同 origin 本機模式開兩個已重載至新版的分頁，預存 E1／E2，交錯刪不同 ID 後重載確認兩份均消失；兩頁刪同 ID，第二次提示已不存在且不刪其他卷。再以刪卷競寫詞語編輯／匯入／一般及複習出卷，確認刪卷不復活且新修改保留；備份預覽後另一頁刪卷，過期還原須拒寫並要求重新選檔。在不支援 Web Locks 的測試環境確認各本機寫入顯示拒寫提示、原資料可讀且不變。
-- [ ] 真正同時點擊、原生確認視窗、雲端模式、無 Web Locks 瀏覽器、舊版分頁及部署切換仍待驗；本次 smoke 不涵蓋，不據此勾選完成。
+- [ ] 真正同時點擊、原生確認視窗、雲端模式、無 Web Locks 瀏覽器、舊版分頁與新版混用的實機部署切換仍待驗；2026-11-27 smoke 不涵蓋，2026-11-29 Option A 的技術隔離與自動回歸亦不代替上述實機驗收。
 - [ ] 使用合成資料下載完整備份、清空測試資料、還原舊 v1 與新備份，核對原卷題序／注音／挖空；刪除後備份不含該卷。V-06 下載檔只含詞條。
 - [ ] 同帳號跨裝置新增／刪除後重新載入；另一家庭開 ID 不可讀；登出／切帳號不顯示上一家庭考卷；兩裝置競寫保留衝突備份且不假報成功。
 - [ ] 明確啟用 DB-04 後驗 IndexedDB／Web Locks、離線保存及刪除、關閉再開、連線恢復與衝突人工處置；預設關閉時不宣稱可離線雲端保存。

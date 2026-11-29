@@ -37,7 +37,15 @@
                 <a id="answers">只看解答</a>
             </div>
             <button id="printExam" type="button" class="primary">列印／儲存 PDF</button>
+            <button id="toggleCorrection" type="button" aria-expanded="false" aria-controls="correctionPanel">人工校正題目</button>
             <a id="recordReview" href="review.html" data-workspace-link>記錄這份考卷的錯題</a>
+        </section>
+        <section id="correctionPanel" class="panel no-print" aria-labelledby="correctionHeading" hidden>
+            <h2 id="correctionHeading">人工校正題目</h2>
+            <p>每題修改後請按「套用」，考卷與解答會立即重排。確認後再儲存校正結果。</p>
+            <div id="correctionQuestions"></div>
+            <button id="saveCorrections" type="button" class="primary">儲存校正結果</button>
+            <p id="correctionStatus" role="status" aria-live="polite" aria-atomic="true"></p>
         </section>
         <p id="previewError" class="notice" role="status"></p>
         <div id="examPages"></div>

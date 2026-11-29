@@ -1,3 +1,32 @@
+import { makeWord } from './vocabularyData.mjs';
+
+function validateQuestionIndex(exam, index) {
+    if (!Array.isArray(exam?.questions) || !Number.isInteger(index) || index < 0 || index >= exam.questions.length) {
+        throw new Error('找不到這一題，請選擇有效的題目。');
+    }
+}
+
+export function correctExamQuestion(exam, index, { word, pronunciation, blanks } = {}) {
+    validateQuestionIndex(exam, index);
+    if (typeof word !== 'string' || !word.trim()) throw new Error('詞語不可空白。');
+    if (typeof pronunciation !== 'string') throw new Error('注音請用空格分開。');
+    if (!Array.isArray(blanks) || new Set(blanks).size !== blanks.length) {
+        throw new Error('挖空位置須為不重複的整數。');
+    }
+    const validated = makeWord({ word, pronunciation, blanks, lesson: 1, confirmed: true });
+    const questions = exam.questions.map((question, position) => position === index
+        ? { ...question, word: validated.word, pronunciation: validated.pronunciation, blanks: validated.blanks }
+        : question);
+    return { ...exam, questions };
+}
+
+export function removeExamQuestion(exam, index) {
+    validateQuestionIndex(exam, index);
+    if (exam.questions.length <= 1) throw new Error('考卷至少須保留一題，無法刪除最後一題。');
+    const questions = exam.questions.filter((_, position) => position !== index);
+    return { ...exam, questions, count: questions.length };
+}
+
 export const examTypeTitles = Object.freeze({
     character: '看注音寫國字',
     zhuyin: '看國字寫注音',

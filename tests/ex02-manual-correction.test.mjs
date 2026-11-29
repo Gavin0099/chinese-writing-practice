@@ -228,6 +228,63 @@ test('EX-02 local save re-reads under exclusive v2 lock and preserves legacy and
     assert.equal(walk(reopened.forms()[0]).find(node => node.name === 'word').value, '雨天');
 });
 
+test('EX-02 stale local tab cannot resurrect a question deleted and saved by another tab', async () => {
+    const locks = createLocks();
+    const tabA = await boot(exam, { locks });
+    const tabB = await boot(exam, { values: tabA.values, locks });
+    await tabA.remove(1);
+    await tabA.get('saveCorrections').fire('click');
+    assert.match(tabA.get('correctionStatus').textContent, /已儲存/);
+    assert.equal(tabA.read().exams[0].count, 1);
+    assert.deepEqual(tabA.read().exams[0].questions, [question]);
+    const saved = tabA.values.get(vocabulary.localVocabularyStorageKey);
+
+    await tabB.apply(0);
+    await tabB.get('saveCorrections').fire('click');
+    assert.equal(tabB.get('correctionStatus').textContent, '這份考卷已在其他分頁修改或刪除，請重新載入後再儲存。');
+    assert.equal(tabB.get('correctionStatus').hasAttribute('data-error'), true);
+    assert.equal(tabB.values.get(vocabulary.localVocabularyStorageKey), saved);
+    assert.equal(tabB.read().exams[0].count, 1);
+    assert.deepEqual(tabB.read().exams[0].questions, [question]);
+});
+
+test('EX-02 stale local tab cannot overwrite a correction saved by another tab', async () => {
+    const locks = createLocks();
+    const tabA = await boot(exam, { locks });
+    const tabB = await boot(exam, { values: tabA.values, locks });
+    await tabA.apply(0);
+    await tabA.get('saveCorrections').fire('click');
+    assert.match(tabA.get('correctionStatus').textContent, /已儲存/);
+    assert.equal(tabA.read().exams[0].questions[0].word, '雨天');
+    const saved = tabA.values.get(vocabulary.localVocabularyStorageKey);
+
+    await tabB.apply(1, { word: '雪天', pronunciation: 'ㄒㄩㄝˇ ㄊㄧㄢ', blanks: [1] });
+    await tabB.get('saveCorrections').fire('click');
+    assert.equal(tabB.get('correctionStatus').textContent, '這份考卷已在其他分頁修改或刪除，請重新載入後再儲存。');
+    assert.equal(tabB.get('correctionStatus').hasAttribute('data-error'), true);
+    assert.equal(tabB.values.get(vocabulary.localVocabularyStorageKey), saved);
+    assert.deepEqual(tabB.read().exams[0].questions, [
+        { ...question, word: '雨天', pronunciation: ['ㄩˇ', 'ㄊㄧㄢ'], blanks: [2] }, question
+    ]);
+});
+
+test('EX-02 local snapshot advances so the same tab can save a second correction', async () => {
+    const ui = await boot();
+    await ui.apply(0);
+    await ui.get('saveCorrections').fire('click');
+    assert.match(ui.get('correctionStatus').textContent, /已儲存/);
+    assert.equal(ui.read().exams[0].questions[0].word, '雨天');
+
+    await ui.apply(1, { word: '雪天', pronunciation: 'ㄒㄩㄝˇ ㄊㄧㄢ', blanks: [1] });
+    await ui.get('saveCorrections').fire('click');
+    assert.match(ui.get('correctionStatus').textContent, /已儲存/);
+    assert.equal(ui.get('correctionStatus').hasAttribute('data-error'), false);
+    assert.deepEqual(ui.read().exams[0].questions, [
+        { ...question, word: '雨天', pronunciation: ['ㄩˇ', 'ㄊㄧㄢ'], blanks: [2] },
+        { ...question, word: '雪天', pronunciation: ['ㄒㄩㄝˇ', 'ㄊㄧㄢ'], blanks: [1] }
+    ]);
+});
+
 test('EX-02 local no-lock/quota failures retain edits for retry and never resurrect deleted exam', async () => {
     const ui = await boot(exam, { locks: null });
     await ui.apply(0);
@@ -245,7 +302,7 @@ test('EX-02 local no-lock/quota failures retain edits for retry and never resurr
     assert.equal(retry.read().exams[0].questions[0].word, '雨天');
     retry.values.set(vocabulary.localVocabularyStorageKey, JSON.stringify({ ...retry.state, exams: [] }));
     await retry.get('saveCorrections').fire('click');
-    assert.match(retry.get('correctionStatus').textContent, /已被刪除/);
+    assert.equal(retry.get('correctionStatus').textContent, '這份考卷已在其他分頁修改或刪除，請重新載入後再儲存。');
     assert.deepEqual(retry.read().exams, []);
 });
 
@@ -273,10 +330,18 @@ test('EX-02 cloud saves through v1 expected-revision RPC and rejects stale corre
     assert.equal(saved.vocabulary.exams[0].questions[0].word, '雨天');
     assert.deepEqual(keys, ['write_practice_vocabulary_v1']);
     assert.match(ui.get('correctionStatus').textContent, /已同步/);
+    await ui.apply(1, { word: '雪天', pronunciation: 'ㄒㄩㄝˇ ㄊㄧㄢ', blanks: [1] });
+    await ui.get('saveCorrections').fire('click');
+    assert.deepEqual(saved.vocabulary.exams[0].questions, [
+        { ...question, word: '雨天', pronunciation: ['ㄩˇ', 'ㄊㄧㄢ'], blanks: [2] },
+        { ...question, word: '雪天', pronunciation: ['ㄒㄩㄝˇ', 'ㄊㄧㄢ'], blanks: [1] }
+    ]);
+    assert.match(ui.get('correctionStatus').textContent, /已同步/);
+    assert.deepEqual(requests, [4, 5]);
     const before = clean(saved); revision++;
     await ui.remove(0); await ui.get('saveCorrections').fire('click');
     assert.deepEqual(saved, before);
-    assert.deepEqual(requests, [4, 5]);
+    assert.deepEqual(requests, [4, 5, 6]);
     assert.match(ui.get('correctionStatus').textContent, /另一個裝置/);
     assert.equal(ui.get('correctionPanel').inert, false);
     cloud.close();

@@ -79,6 +79,7 @@ try {
     const cloud = await openPageStorage();
     let exam = (cloud ? readVocabulary(cloud, { local: false }) : readVocabulary()).exams.find(record => record.id === params.get('id'));
     if (!exam) throw new Error('這個瀏覽器找不到該份考卷。請從老師詞庫的考卷紀錄開啟。');
+    let expectedExamJson = JSON.stringify(exam);
     const selected = ['questions', 'answers'].includes(params.get('part')) ? params.get('part') : 'both';
     const bookPath = `vocabulary.html?${new URLSearchParams({ book: exam.book.id })}`;
     byId('backToBook').href = cloud ? cloudPageUrl(bookPath) : bookPath;
@@ -175,7 +176,9 @@ try {
         try {
             const update = data => {
                 const index = data.exams.findIndex(record => record.id === exam.id);
-                if (index < 0) throw new Error('這份考卷已被刪除，本次未儲存。請回到老師詞庫重新開啟。');
+                if (index === -1 || JSON.stringify(data.exams[index]) !== expectedExamJson) {
+                    throw new Error('這份考卷已在其他分頁修改或刪除，請重新載入後再儲存。');
+                }
                 data.exams[index] = exam;
             };
             let outcome;
@@ -186,6 +189,7 @@ try {
             } else {
                 await updateVocabulary(update);
             }
+            expectedExamJson = JSON.stringify(exam);
             status(`校正結果${cloud ? formatCloudSaveNotice(outcome) : '已儲存於此瀏覽器'}。`);
         } catch (error) {
             status(error instanceof DOMException ? '無法儲存。請檢查瀏覽器是否允許儲存網站資料。' : error.message, true);

@@ -44,3 +44,7 @@ projection superseded them. History only; not current state.
 - Release Stabilization 已核對私人站版本，整合分支完成雙 agent 審查。F-04 使用流程與 QA-01 尚待確認。 <!-- memory_record_projection:active-task-summary:65c6e488e3484fdd9fbeed3a026fcb6c90107c3d5139bd9db0e150b41e49df18 -->
 
 - F-04 修正及範圍審查已完成，QA-01 iPhone 和私人站驗收仍待實機。 <!-- memory_record_projection:active-task-summary:1ac62b20a4ae7d812966b468e8e595760aaed1d4c9feccd1becafb78bf2df4a8 -->
+
+- 獨立 clone 的 AI Governance 已更新至 1a30fae（本機提交 2d6b7cb）。F-7 提交後重驗完成，版本帳本一致。 <!-- memory_record_projection:active-task-summary:39856dad920deedb89302281c99891fb64a0910540a55386b91e0c02f0ac8dda -->
+
+- AI Governance 已在 main 8cfa9ae 衍生的獨立候選 checkout 套用至框架 b196c8c0，版本帳本及 hooks 已更新。F-7 部分完成，等待本機治理提交授權。 <!-- memory_record_projection:active-task-summary:8e4d242b52c4b70b270330594bc9e9f5c9ac1a08528a3972192100910d1980ba -->

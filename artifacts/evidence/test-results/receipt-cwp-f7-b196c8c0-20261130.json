@@ -1,0 +1,22 @@
+{
+  "receipt_schema": "test_evidence_receipt.v0.1",
+  "status": "report_only",
+  "command": "python -X utf8 -B scripts/check_governance.py",
+  "exit_code": 0,
+  "started_at": "2026-11-30T10:11:57Z",
+  "finished_at": "2026-11-30T10:12:01Z",
+  "runner": "governance_tools.test_evidence_receipt_writer",
+  "linked_commit": "f65cd4d47fcb8a92b512e5cbf316034025fb733d",
+  "output_artifacts": [
+    "artifacts/evidence/test-results/receipt-cwp-f7-b196c8c0-20261130.txt.gz"
+  ],
+  "cannot_claim": [
+    "semantic correctness of the tested behavior",
+    "receipt authenticity: every field is fabricatable by a direct writer"
+  ],
+  "raw_output": {
+    "bytes": 13852,
+    "lines": 271,
+    "sha256": "3f72bd2a143dbfc85419ec252af1af0d53cc02b0a8e7bf1dc5444c7ff7ad840a"
+  }
+}

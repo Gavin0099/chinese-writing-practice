@@ -5,12 +5,12 @@
   "tool_mode": "apply",
   "repo_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice",
   "framework_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice\\ai-governance-framework",
-  "framework_before": "ea2da76b90177ffdf977f1a900f9b1555b358f65",
-  "framework_after": "fe965ac222e2a6af84b479ac3105978ca4d0cd6a",
-  "lock_adopted_commit": "fe965ac222e2a6af84b479ac3105978ca4d0cd6a",
+  "framework_before": "fe965ac222e2a6af84b479ac3105978ca4d0cd6a",
+  "framework_after": "f5c479547664b13f7875c495083d21d26611eb73",
+  "lock_adopted_commit": "f5c479547664b13f7875c495083d21d26611eb73",
   "lock_matches_checkout": true,
   "update_status": "partially_updated",
-  "generated_at_utc": "2026-11-19T08:22:21Z",
+  "generated_at_utc": "2026-12-09T08:50:10Z",
   "claim_boundary": [
     "receipt is review evidence, not proof",
     "no fetch truth is implied unless explicitly recorded",
@@ -30,6 +30,6 @@
     "target_source": "fresh_remote_fetch_head",
     "target_fresh_upstream_verified": true,
     "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
-    "target_head": "fe965ac222e2a6af84b479ac3105978ca4d0cd6a"
+    "target_head": "f5c479547664b13f7875c495083d21d26611eb73"
   }
 }

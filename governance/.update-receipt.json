@@ -1,16 +1,16 @@
 {
   "receipt_version": "0.1",
   "receipt_type": "ai_governance_update",
-  "tool": "f7_full_update",
+  "tool": "external_governance_submodule_updater",
   "tool_mode": "apply",
   "repo_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice",
   "framework_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice\\ai-governance-framework",
-  "framework_before": "915e2d3ac53f4bcfba0e981ef9f73a4ea93175ca",
+  "framework_before": "cd489470abc0edfec4220027a7751d7de530b141",
   "framework_after": "cd489470abc0edfec4220027a7751d7de530b141",
   "lock_adopted_commit": "cd489470abc0edfec4220027a7751d7de530b141",
   "lock_matches_checkout": true,
-  "update_status": "partially_updated",
-  "generated_at_utc": "2026-12-11T02:40:53Z",
+  "update_status": "already_current",
+  "generated_at_utc": "2026-12-11T02:42:38Z",
   "claim_boundary": [
     "receipt is review evidence, not proof",
     "no fetch truth is implied unless explicitly recorded",
@@ -31,8 +31,5 @@
     "target_fresh_upstream_verified": true,
     "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
     "target_head": "cd489470abc0edfec4220027a7751d7de530b141"
-  },
-  "warnings": [
-    "Codex lifecycle configured; host trust and execution are separate."
-  ]
+  }
 }

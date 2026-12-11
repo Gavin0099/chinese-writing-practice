@@ -9,6 +9,33 @@ import subprocess
 import sys
 
 
+def check_curriculum_paths(repo: Path, framework: Path) -> bool:
+    """Check the index through the registered domain validator (not file contents)."""
+    sys.path.insert(0, str(framework))
+    from governance_tools.domain_contract_loader import load_domain_contract
+    from governance_tools.domain_validator_loader import build_domain_validation_payload, run_domain_validators
+
+    contract_path = repo / "contract.yaml"
+    contract = load_domain_contract(contract_path, skip_document_content=True)
+    raw = subprocess.check_output(["git", "ls-files", "--cached", "-z"], cwd=repo)
+    paths = [os.fsdecode(path) for path in raw.split(b"\0") if path]
+    payload = build_domain_validation_payload(
+        response_text="", checks={}, fields={}, resolved_rules=["common"],
+        domain_contract=contract, contract_file=contract_path,
+    )
+    payload["changed_files"] = paths
+    results = run_domain_validators(contract_file=contract_path, payload=payload, active_rule_ids=["common"])
+    selected = [item for item in results if item["name"] == "curriculum_publication"]
+    if len(selected) != 1:
+        print("curriculum_publication validator missing or duplicated", file=sys.stderr)
+        return False
+    result = selected[0]
+    print(f"curriculum_publication: {result['evidence_summary']}")
+    for message in result.get("violations", []) + result.get("errors", []):
+        print(message, file=sys.stderr)
+    return bool(result["ok"])
+
+
 def main() -> int:
     repo = Path(__file__).resolve().parents[1]
     framework = repo / "ai-governance-framework"
@@ -38,7 +65,7 @@ def main() -> int:
             "--project-root", ".", "--plan-path", "PLAN.md", "--contract", "contract.yaml",
         ]))
 
-    failed = False
+    failed = not check_curriculum_paths(repo, framework)
     for module, arguments in checks:
         print(f"\n{module} {' '.join(arguments)}", flush=True)
         result = subprocess.run([sys.executable, "-m", module, *arguments], cwd=repo, env=env, check=False)

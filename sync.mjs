@@ -1,6 +1,6 @@
 import { backupCounts, downloadBackupFile, exportBackup } from './backupData.mjs';
 import { deploymentCloud } from './cloudConfig.mjs';
-import { connectCloud, openFamilyStorage, readCloudSettings, saveCloudSettings } from './cloudStorage.mjs';
+import { connectCloud, openFamilyStorage, readCloudSettings, saveCloudSettings, useCloudNavigation } from './cloudStorage.mjs';
 import { cloudReturnUrl, finishGoogleFlow, googleIdentity, readGoogleCallback, startGoogleFlow, syncPageUrl, takeGoogleFlow } from './googleAuth.mjs';
 
 const byId = id => document.getElementById(id);
@@ -67,13 +67,14 @@ async function showWorkspace(session, resume = false) {
         user = null;
         location.reload();
     });
+    useCloudNavigation();
     if (resume && returnTo) {
         location.replace(returnTo);
         return;
     }
     linkGoogle.hidden = (managed && !deploymentCloud.allowGoogleLink) || googleIdentity(user);
     byId('cloudWorkspace').hidden = false;
-    notice('workspaceNotice', `雲端目前有 ${describe(exportBackup(family))}。`);
+    notice('workspaceNotice', `雲端目前有 ${describe(exportBackup(family, { local: false }))}。`);
     showMigration();
 }
 
@@ -124,7 +125,7 @@ linkGoogle.addEventListener('click', async () => {
 byId('backupCloud').addEventListener('click', () => {
     if (!family || !user) return;
     try {
-        downloadBackupFile(exportBackup(family));
+        downloadBackupFile(exportBackup(family, { local: false }));
         notice('workspaceNotice', '雲端備份已交給瀏覽器下載。');
     } catch (error) {
         notice('workspaceNotice', error.message, true);
@@ -199,7 +200,7 @@ migrate.addEventListener('click', async () => {
             return;
         }
         const result = outcome === 'already_imported' ? '這份本機資料已匯入。雲端目前有' : '已同步';
-        notice('workspaceNotice', `${result} ${describe(exportBackup(family))}。`);
+        notice('workspaceNotice', `${result} ${describe(exportBackup(family, { local: false }))}。`);
         notice('migrationHelp', '');
         migrate.hidden = true;
     } catch (error) {

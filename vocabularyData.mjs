@@ -1,10 +1,18 @@
 export const vocabularyStorageKey = 'write_practice_vocabulary_v1';
+export const localVocabularyStorageKey = 'write_practice_vocabulary_v2';
+export const legacyLocalVocabularyStorageKey = 'write_practice_vocabulary_v1';
 const han = /^\p{Script=Han}{1,10}$/u;
 const zhuyin = /^(?:˙[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?|[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?[ˊˇˋ˙]?)$/u;
 const explicitFirstTone = /([ㄅ-ㄩ])[\u00af\u02c9\u0304\uffe3]$/u;
 
-export function readVocabulary(storage = localStorage) {
-    const raw = storage.getItem(vocabularyStorageKey);
+// Reads never migrate. Once v2 exists, even invalid v2 must not revive legacy data.
+export function readLocalVocabularyRaw(storage = localStorage) {
+    const raw = storage.getItem(localVocabularyStorageKey);
+    return raw === null ? storage.getItem(legacyLocalVocabularyStorageKey) : raw;
+}
+
+export function readVocabulary(storage = localStorage, { local = true } = {}) {
+    const raw = local ? readLocalVocabularyRaw(storage) : storage.getItem(vocabularyStorageKey);
     if (raw === null) return { books: [], words: [], exams: [] };
     let data;
     try {
@@ -18,27 +26,46 @@ export function readVocabulary(storage = localStorage) {
     return data;
 }
 
-export function updateVocabulary(update, storage = localStorage) {
-    const data = readVocabulary(storage);
-    update(data);
-    storage.setItem(vocabularyStorageKey, JSON.stringify(data));
-    return data;
+// All local writers (including restore and review exams) share this origin lock.
+// Never fall back to an unprotected whole-collection overwrite.
+export async function withLocalVocabularyLock(operation, locks = globalThis.navigator?.locks) {
+    if (typeof locks?.request !== 'function') {
+        throw new Error('此瀏覽器無法安全協調多分頁儲存（需要 Web Locks）。本次未寫入；請改用支援 Web Locks 的瀏覽器並以 HTTPS 或 localhost 開啟網站。');
+    }
+    return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, operation);
+}
+
+export async function updateVocabulary(update, storage = localStorage, locks = globalThis.navigator?.locks) {
+    return withLocalVocabularyLock(() => {
+        const data = readVocabulary(storage);
+        update(data);
+        storage.setItem(localVocabularyStorageKey, JSON.stringify(data));
+        return data;
+    }, locks);
 }
 
 const integerIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 
-export function makeBook({ id, name, publisher, year, grade, semester, edition }) {
+export function makeBook({ id, name, publisher, year, grade, semester, edition, curriculumSourceVersion }) {
     const book = { id, name: name.trim(), publisher: publisher.trim(), year: Number(year), grade: Number(grade),
         semester: Number(semester), edition: edition.trim() };
     if (!book.name || book.name.length > 40 || !book.publisher || book.publisher.length > 24 || book.edition.length > 40 ||
         !integerIn(book.year, 1, 999) || !integerIn(book.grade, 1, 6) || !integerIn(book.semester, 1, 2)) {
         throw new Error('請填寫班級名稱、出版社、學年度、年級與學期。');
     }
+    if (curriculumSourceVersion !== undefined) {
+        if (typeof curriculumSourceVersion !== 'string' || !curriculumSourceVersion.trim()) {
+            throw new Error('班級的教材版本識別有誤。');
+        }
+        book.curriculumSourceVersion = curriculumSourceVersion;
+    }
     return book;
 }
 
-export function bookLabel(book) {
-    return `${book.name} · ${book.year} 學年度 ${book.publisher} ${book.grade} 年級${book.semester === 1 ? '上' : '下'}學期${book.edition ? ` · ${book.edition}` : ''}`;
+export function bookLabel(book, { compact = false } = {}) {
+    const term = book.semester === 1 ? '上' : '下';
+    if (compact) return `${book.name} · ${book.year} ${book.publisher} ${book.grade}${term}`;
+    return `${book.name} · ${book.year} 學年度 ${book.publisher} ${book.grade} 年級${term}學期${book.edition ? ` · ${book.edition}` : ''}`;
 }
 
 export function makeWord({ id, bookId, lesson, word, pronunciation, blanks, confirmed }) {

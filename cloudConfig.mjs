@@ -3,7 +3,9 @@
 export const deploymentCloud = {
     url: '',
     key: '',
-    allowGoogleLink: false
+    allowGoogleLink: false,
+    photoImport: false,
+    offlineSync: false
 };
 
 // Keep the managed development preview on the existing Google callback origin.

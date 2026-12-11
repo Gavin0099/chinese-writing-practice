@@ -5,10 +5,11 @@ const fileInput = byId('backupFile');
 const restoreButton = byId('restoreBackup');
 let pending = null;
 
-function notice(id, message, error = false) {
+function notice(id, message, error = false, warning = false) {
     const element = byId(id);
     element.textContent = message;
     element.toggleAttribute('data-error', error);
+    element.toggleAttribute('data-warning', warning);
 }
 
 function describe(backup) {
@@ -54,7 +55,7 @@ fileInput.addEventListener('change', async () => {
         const target = readBackupTarget();
         const replaces = existingRecords();
         pending = { backup, target, replaces };
-        notice('restoreNotice', `檔案包含 ${describe(backup)}${replaces ? '還原會取代目前的詞庫、考卷與學習紀錄。' : ''}`);
+        notice('restoreNotice', `檔案包含 ${describe(backup)}${replaces ? '還原會取代目前的詞庫、考卷與學習紀錄。' : ''}`, false, replaces);
         restoreButton.hidden = false;
     } catch (error) {
         if (fileInput.files[0] !== file) return;
@@ -63,15 +64,18 @@ fileInput.addEventListener('change', async () => {
     }
 });
 
-restoreButton.addEventListener('click', () => {
-    if (!pending) return;
+restoreButton.addEventListener('click', async () => {
+    if (!pending || restoreButton.disabled) return;
     if (pending.replaces && !window.confirm('要用這份備份取代目前的詞庫、考卷與學習紀錄嗎？')) return;
+    restoreButton.disabled = true;
     try {
-        restoreBackup(pending.backup, pending.target);
+        await restoreBackup(pending.backup, pending.target);
         existingRecords();
         notice('restoreNotice', '還原完成。重新開啟詞庫或學習查詢即可看到紀錄。');
     } catch (error) {
         notice('restoreNotice', error.message, true);
+    } finally {
+        restoreButton.disabled = false;
     }
     fileInput.value = '';
     resetPreview();

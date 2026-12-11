@@ -8,6 +8,8 @@
 
 - Update this file when task state changes.
 
+- 獨立 clone 的 AI Governance 已更新至 1a30fae（本機提交 2d6b7cb）。F-7 提交後重驗完成，版本帳本一致。 <!-- memory_record_projection:active-task-summary:39856dad920deedb89302281c99891fb64a0910540a55386b91e0c02f0ac8dda -->
+
 - 首頁開發驗收完成。帳號進度、教材字表和既有練習簿列印已接通。 <!-- memory_record_projection:active-task-summary:dcb3ea7a2945fdd99fad9143ab76325095f7f91560d2373493f547bee25e27d2 -->
 - [x] Promoted memory: Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.

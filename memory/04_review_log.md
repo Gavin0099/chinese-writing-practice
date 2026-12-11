@@ -36,3 +36,16 @@
 - Validation boundary: 54 項 Node 測試通過。Windows Chrome 與行動尺寸 WebKit 驗證 v1 備份舊資料、編輯、重開、配額及格式錯誤。模擬雲端 409 回復並保留下載未同步備份。
 - Next action: 完成 QA-01 iPhone 實機與私人站 F-04 驗收。
 - PLAN reconciliation: `not_applicable`
+
+## Promotion: Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice\memory\candidates\session_20261211T030811Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice\memory\candidates\session_20261211T030946Z.json
+- Risk: low
+- Oversight: auto
+

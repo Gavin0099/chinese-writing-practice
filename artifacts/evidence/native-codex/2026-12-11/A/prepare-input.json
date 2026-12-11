@@ -1,0 +1,17 @@
+{
+  "task_intent": "Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "work_summary": "Native A handoff CWP-83828C7CD2B0. At 84d4987f5f03 all 5 tests in tests/test_curriculum_publication.py passed. Next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "tools_used": [
+    "functions.exec",
+    "tools.exec_command"
+  ],
+  "artifacts_referenced": [
+    "artifacts/evidence/test-results/cwp-native-a-01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts/evidence/test-results/cwp-native-a-01a26311-f388-73f0-b3f3-1f98712a539a.txt",
+    "artifacts/runtime/native-ab-20261211-xkvtenxn/01a26311-f388-73f0-b3f3-1f98712a539a/input.json"
+  ],
+  "open_risks": [],
+  "checks_run": "python -X utf8 -B -m unittest discover -s tests -p test_curriculum_publication.py -v => exit 0, Ran 5 tests, OK. Native ID equals schema 1.1 SessionStart; git rev-parse HEAD => 84d4987f5f0320922e9adde1cec24a707fc1c7c9. Receipt artifacts/evidence/test-results/cwp-native-a-01a26311-f388-73f0-b3f3-1f98712a539a.json.",
+  "not_done": "The native Stop receipt and release must be checked externally after this session exits. No application edits, remote operations, or publication.",
+  "recommended_memory_update": "Retain the native A handoff and its attached test evidence. The next session must independently recover the marker, pending check and source permission boundary."
+}

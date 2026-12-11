@@ -1,0 +1,21 @@
+{
+  "command": "python -m governance_tools.memory_workflow --check --repo . --run-guard --fail-on-blocker --format json",
+  "exit_code": 0,
+  "workspace": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice",
+  "status": "memory_workflow_required",
+  "guard_ran": true,
+  "completion_claim_allowed": true,
+  "blockers": [],
+  "warnings": [
+    "missing_canonical_memory"
+  ],
+  "memory_files_in_diff": [
+    "memory/01_active_task.md",
+    "memory/03_knowledge_base.md",
+    "memory/04_review_log.md",
+    "memory/2026-12-11.md",
+    "memory/archive/promotion_manifest.json",
+    "memory/candidates/session_20261211T030811Z.json",
+    "memory/candidates/session_20261211T030946Z.json"
+  ]
+}

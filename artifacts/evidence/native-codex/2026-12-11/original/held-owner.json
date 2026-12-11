@@ -1,0 +1,15 @@
+{
+  "candidate_identity": {
+    "relative_path": "artifacts/runtime/closeout_candidates/01a26309-b504-7442-95a2-384d1e765842/20261211T025855955044Z.json",
+    "sha256": "64e0d6bd1aeb0ff1485bff512465a9566c6b6c14fb8e97481bb76c81ae655783"
+  },
+  "consumer_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice",
+  "generation": 1,
+  "hold_reason": "closeout_pending",
+  "receipt_identity": "20261211T025904633028Z_r2_891612bbafa54662b8963eea3d693194",
+  "receipt_sha256": null,
+  "schema_version": "1.0",
+  "session_id": "01a26309-b504-7442-95a2-384d1e765842",
+  "state": "HOLD",
+  "text_digest": "fef9354efc77d00b42084b254b9dd0e812a9cb2f476e7bcc0b0704b757e4122f"
+}

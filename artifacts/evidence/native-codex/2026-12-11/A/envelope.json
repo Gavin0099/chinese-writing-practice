@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.1",
+  "session_id": "01a26311-f388-73f0-b3f3-1f98712a539a",
+  "started_at": "2026-12-11T03:07:38.282579+00:00",
+  "provider": "codex",
+  "repo_head_before": "84d4987f5f0320922e9adde1cec24a707fc1c7c9",
+  "closeout_path": "artifacts/session-closeout.txt",
+  "repo_binding": {
+    "consumer_root": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice",
+    "source": "codex_session_start"
+  }
+}

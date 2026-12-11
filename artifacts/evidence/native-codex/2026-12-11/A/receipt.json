@@ -1,0 +1,68 @@
+{
+  "agent_id": "codex",
+  "checksum_of_cleaned_path": "395de807a88d546c1e92d5b292d04df5d8540d4ab854f4f8ff5d90c45c38f207",
+  "closeout_artifact_path": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice\\artifacts\\session-closeout.txt",
+  "daily_memory_path": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice\\memory\\2026-12-11.md",
+  "daily_memory_record_identity": "d6129d27966b1ea5792c0d9973bb7801f352e91585fdb8ad4602127cfad02d90",
+  "daily_memory_state_status": "satisfied",
+  "daily_memory_write_attempted": true,
+  "daily_memory_write_error": "",
+  "daily_memory_write_status": "written",
+  "daily_memory_writer": "governance_tools.memory_record",
+  "entrypoint": "governance_tools.session_closeout_entry",
+  "exit_code": 0,
+  "hook_outcome": {
+    "errors": [],
+    "gate_blocked": false,
+    "ok": true
+  },
+  "linked_head_commit": "84d4987f5f0320922e9adde1cec24a707fc1c7c9",
+  "memory_authority_baseline_id": "",
+  "memory_authority_guard_ran": true,
+  "memory_authority_new_since_baseline": 0,
+  "memory_authority_new_warning_codes": [],
+  "memory_authority_scope": "repo",
+  "memory_authority_suppressed_by_baseline": 0,
+  "memory_authority_warning_codes": [],
+  "memory_completion_claim_allowed": true,
+  "memory_eligibility_evaluated": true,
+  "memory_eligibility_reason": "no_eligibility_trigger",
+  "memory_task_classification": "governed_memory_task",
+  "memory_unbound_count": 0,
+  "memory_workflow_blocker_codes": [],
+  "memory_workflow_dispatch_ran": true,
+  "memory_workflow_guard_summary": {
+    "active_non_canonical_writer": 0,
+    "missing_canonical_memory": 4,
+    "non_canonical_writer": 0,
+    "unbound_memory": 0
+  },
+  "memory_workflow_status": "memory_workflow_required",
+  "memory_workflow_warning_codes": [
+    "missing_canonical_memory"
+  ],
+  "memory_write_claim_verification_reason": "daily_memory_record_identity_verified",
+  "memory_write_claim_verified": true,
+  "memory_write_performed": true,
+  "memory_write_required": false,
+  "r2_binding": {
+    "candidate_identity": {
+      "relative_path": "artifacts/runtime/closeout_candidates/01a26311-f388-73f0-b3f3-1f98712a539a/20261211T030800264046Z.json",
+      "sha256": "8e25f0be9e54aab09172909371dc4cc85540acfd4527fb978600ee8a5fb40686"
+    },
+    "consumer_root": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice",
+    "expected_text_digest": "395de807a88d546c1e92d5b292d04df5d8540d4ab854f4f8ff5d90c45c38f207",
+    "generation": 1,
+    "receipt_identity": "20261211T030810586544Z_r2_dc87680c98254323b1997115166bbbe6",
+    "schema_version": "1.0",
+    "session_id": "01a26311-f388-73f0-b3f3-1f98712a539a"
+  },
+  "runtime_detection_status": "unknown",
+  "runtime_profile_coarse_id": "unknown",
+  "runtime_profile_id": "unknown",
+  "sample_origin": "natural_task",
+  "schema_version": "1.5",
+  "session_id": "01a26311-f388-73f0-b3f3-1f98712a539a",
+  "timestamp": "2026-12-11T03:08:12.862703+00:00",
+  "trigger_mode": "native_hook"
+}

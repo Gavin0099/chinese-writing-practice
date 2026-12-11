@@ -1,0 +1,10 @@
+test_ci_entrypoint_handles_nul_separated_paths (test_curriculum_publication.CurriculumPublicationTests.test_ci_entrypoint_handles_nul_separated_paths) ... ok
+test_missing_path_input_fails (test_curriculum_publication.CurriculumPublicationTests.test_missing_path_input_fails) ... ok
+test_normalized_path_and_component_boundaries (test_curriculum_publication.CurriculumPublicationTests.test_normalized_path_and_component_boundaries) ... ok
+test_private_directory_and_moved_workbook_fail (test_curriculum_publication.CurriculumPublicationTests.test_private_directory_and_moved_workbook_fail) ... ok
+test_synthetic_and_nearby_paths_pass (test_curriculum_publication.CurriculumPublicationTests.test_synthetic_and_nearby_paths_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.072s
+
+OK

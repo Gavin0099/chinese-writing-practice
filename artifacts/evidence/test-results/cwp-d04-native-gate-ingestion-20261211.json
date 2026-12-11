@@ -1,0 +1,61 @@
+{
+  "source": "junit-xml",
+  "summary": {
+    "passed": 5,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_names": [
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_ci_entrypoint_handles_nul_separated_paths",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_missing_path_input_fails",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_normalized_path_and_component_boundaries",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_private_directory_and_moved_workbook_fail",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_synthetic_and_nearby_paths_pass"
+  ],
+  "failure_test_validation": {
+    "ok": false,
+    "required_categories": [
+      "invalid_input",
+      "boundary",
+      "failure_path"
+    ],
+    "coverage": {
+      "invalid_input": {
+        "count": 0,
+        "matches": []
+      },
+      "boundary": {
+        "count": 0,
+        "matches": []
+      },
+      "failure_path": {
+        "count": 2,
+        "matches": [
+          "tests.test_curriculum_publication.curriculumpublicationtests::test_missing_path_input_fails",
+          "tests.test_curriculum_publication.curriculumpublicationtests::test_private_directory_and_moved_workbook_fail"
+        ]
+      },
+      "rollback_cleanup": {
+        "count": 0,
+        "matches": []
+      }
+    },
+    "warnings": [
+      "Rollback / cleanup coverage was not detected."
+    ],
+    "errors": [
+      "Missing required failure-test coverage: invalid_input",
+      "Missing required failure-test coverage: boundary"
+    ]
+  },
+  "failure_disposition": null,
+  "diagnostics": [],
+  "warnings": [
+    "Rollback / cleanup coverage was not detected."
+  ],
+  "errors": [
+    "Missing required failure-test coverage: invalid_input",
+    "Missing required failure-test coverage: boundary"
+  ],
+  "ok": false
+}

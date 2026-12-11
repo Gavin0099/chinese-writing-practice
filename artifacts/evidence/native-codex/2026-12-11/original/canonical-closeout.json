@@ -1,0 +1,19 @@
+{
+  "session_id": "01a26309-b504-7442-95a2-384d1e765842",
+  "closed_at": "2026-12-11T02:59:04.972261+00:00",
+  "closeout_status": "valid",
+  "task_intent": "Check the Chinese writing project D-04 curriculum publication guard and persist a fresh-session handoff for native Codex validation.",
+  "work_summary": "Native A handoff CWP-EBA6B865CC2D. At 84d4987f5f03 all 5 curriculum publication tests passed. Next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "evidence_summary": {
+    "tools_used": [
+      "functions.exec",
+      "tools.exec_command"
+    ],
+    "artifacts_referenced": [
+      "artifacts/evidence/test-results/cwp-native-a-01a26309-b504-7442-95a2-384d1e765842.json",
+      "artifacts/evidence/test-results/cwp-native-a-01a26309-b504-7442-95a2-384d1e765842.txt",
+      "artifacts/runtime/native-ab-20261211-xkvtenxn/01a26309-b504-7442-95a2-384d1e765842/input.json"
+    ]
+  },
+  "open_risks": []
+}

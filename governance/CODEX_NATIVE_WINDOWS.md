@@ -1,0 +1,54 @@
+# Windows 原生 Codex 收尾
+
+專案目前使用 `codex/governance-runtime-20261211`。2026-12-11 的[原生驗收](../artifacts/evidence/native-codex/2026-12-11/README.md)列出兩個獨立工作階段的回執、記憶讀回與限制。
+
+從新的 Windows 終端機開啟已驗證的工作目錄。
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice'
+codex --no-daemon
+```
+
+一般開發先看 [PLAN](../PLAN.md) 與[目前任務](../memory/01_active_task.md)。需要交接時，再讀每日紀錄及對應的 `artifacts/runtime/closeouts/<session-id>.json`。同一天的每日紀錄可能去重，每次正式收尾仍有自己的回執。
+
+## 正式收尾
+
+遵循 [AGENTS.md](../AGENTS.md) 的 Formal Closeout on Request。Owner 明確要求結束工作階段時，用該原生工作階段的 `CODEX_THREAD_ID` 核對 SessionStart 識別檔與 schema 1.1 信封。準備輸入時，`work_summary` 應包含實際檔名，`checks_run` 應包含真正執行的指令與結果。要在下次從每日記憶找回的工作目的和交接事項，請清楚寫進 `task_intent`。尚待處理的風險放在 `open_risks`。詳見[框架 wrap-up 說明](../ai-governance-framework/.agents/skills/wrap-up/SKILL.md)。
+
+正常環境可從框架目錄直接執行 `governance_tools/prepare_closeout_candidate.py`。本次使用的 Windows 沙箱帳號與簽出檔案的擁有者不同。如果 Git 拒絕這兩個已確認信任的路徑，可在原生工作階段自己的 shell 使用下例。它只為該子程序指定兩個 Git 路徑，使用者設定、檔案擁有者與 Codex hook 信任均維持原樣。從桌面啟動獨立 CLI 時，請使用新終端機的環境，以免承接上一個工作階段的身分或 Git 設定。
+
+從專案根目錄執行，將最後一行的路徑換成這個工作階段已寫好的 UTF-8 JSON。這個準備步驟僅用於已獲授權的正式收尾。
+
+```powershell
+$prepare = @'
+import json, os, subprocess, sys, tempfile
+from pathlib import Path
+repo = Path.cwd().resolve()
+framework = repo / "ai-governance-framework"
+runtime = repo / "artifacts/runtime"
+sid = os.environ["CODEX_THREAD_ID"]
+pointer = json.loads((runtime / ".current-session-id").read_text(encoding="utf-8-sig"))
+if pointer.get("session_id") != sid:
+    raise SystemExit("Native session ID differs from SessionStart.")
+envelope = json.loads((runtime / "sessions" / sid / "session-envelope.json").read_text(encoding="utf-8-sig"))
+if (envelope.get("session_id"), envelope.get("provider"), envelope.get("schema_version")) != (sid, "codex", "1.1"):
+    raise SystemExit("Unqualified Codex session.")
+env = {k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
+input_file = Path(sys.argv[1]).resolve(strict=True)
+with tempfile.TemporaryDirectory() as temp:
+    env["HOME"] = temp
+    config = str(Path(temp) / ".gitconfig")
+    subprocess.run(["git", "config", "--file", config, "core.longpaths", "true"], env=env, check=True)
+    for worktree in (repo, framework):
+        subprocess.run(["git", "config", "--file", config, "--add", "safe.directory", worktree.as_posix()], env=env, check=True)
+    result = subprocess.run([sys.executable, "-B", str(framework / "governance_tools/prepare_closeout_candidate.py"),
+        "--consumer-root", str(repo), "--framework-root", str(framework), "--session-id", sid,
+        "--input", str(input_file)], cwd=framework, env=env)
+raise SystemExit(result.returncode)
+'@
+$prepare | python -X utf8 -B - 'artifacts/runtime/my-closeout-input.json'
+```
+
+收到 `PREPARED` 後結束該原生回合，由 Stop 接手。後續工作階段可檢查 `artifacts/runtime/closeout-receipts/` 裡相符的回執及 `artifacts/runtime/shared-closeout/releases/` 裡相符的 generation。驗收時核對 `trigger_mode=native_hook`、退出碼 0、正式收尾 `valid`、記憶寫入結果與所有權 `RELEASED`。
+
+若回執缺失，可從框架目錄用 `python -B -m governance_tools.closeout_status --consumer-root <專案絕對路徑> --session-id <本次原生ID>` 查閱狀態。遇到 `EARLY_HOLD_UNKNOWN` 時保留證據，依[官方復原條件](../ai-governance-framework/docs/governance/shared-closeout-ownership.md)處理。

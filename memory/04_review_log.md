@@ -14,3 +14,15 @@
 - Validation boundary: e355a7c 的 Governance run 42974083885 和 Cloudflare Pages 成功。Windows 本機治理檢查通過；submodule 指標、lock、58 份受管理 Markdown 與 AGENTS.base.md 均和固定框架一致。
 - Next action: 審查紀錄提交的 PR 檢查通過後，依 owner 授權用 merge commit 合併 PR #1。
 - PLAN reconciliation: `not_applicable`
+## Promotion: Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice\memory\candidates\session_20261211T030811Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice\memory\candidates\session_20261211T030946Z.json
+- Risk: low
+- Oversight: auto
+

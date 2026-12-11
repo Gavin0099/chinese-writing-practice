@@ -1,6 +1,6 @@
 # 中文書寫練習開發計畫
 
-> **最後更新**: 2026-11-11
+> **最後更新**: 2026-12-11
 > **Owner**: Gavin0099
 > **Freshness**: Phase (30d)
 
@@ -75,6 +75,8 @@ M2 凍結出卷功能。M3 依專用開發環境的 Auth、雙家庭權限測試
 - 2026-11-11 登入首版優先 Google。家庭歸屬沿用 Supabase Auth 使用者 ID。既有帳號透過 Supabase 身份連結保留原家庭，Email OTP 備援列入 AUTH-06。
 
 ## Known Risks
+
+- 2026-12-11 原工作目錄的 Codex Stop 已建立正式收尾檔，但缺少預留回執，R2 保留 `EARLY_HOLD_UNKNOWN`。Owner 選定 `codex/governance-runtime-20261211` 工作目錄繼續，原檔原位保留。新目錄的兩個原生工作階段均通過收尾及交接驗收。見[驗收紀錄](artifacts/evidence/native-codex/2026-12-11/README.md)及[日常收尾說明](governance/CODEX_NATIVE_WINDOWS.md)。
 
 - Windows Chrome 自訂文字列印的空白頁已修復。iOS Safari 與實體印表機仍須驗證，見 [列印工單](work/tickets/2026-02-03-stabilize-print.md)。
 - 更新課綱字表、筆順與字型時，須依各來源核對授權和署名。

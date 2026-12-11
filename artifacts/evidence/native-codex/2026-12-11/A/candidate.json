@@ -1,0 +1,29 @@
+{
+  "task_intent": "Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "work_summary": "Native A handoff CWP-83828C7CD2B0. At 84d4987f5f03 all 5 tests in tests/test_curriculum_publication.py passed. Next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "tools_used": [
+    "functions.exec",
+    "tools.exec_command"
+  ],
+  "artifacts_referenced": [
+    "artifacts/evidence/test-results/cwp-native-a-01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts/evidence/test-results/cwp-native-a-01a26311-f388-73f0-b3f3-1f98712a539a.txt",
+    "artifacts/runtime/native-ab-20261211-xkvtenxn/01a26311-f388-73f0-b3f3-1f98712a539a/input.json"
+  ],
+  "open_risks": [],
+  "gate_policy_binding": {
+    "relative_path": "governance/gate_policy.yaml",
+    "present": false,
+    "sha256": null
+  },
+  "framework_binding": {
+    "relative_path": "ai-governance-framework",
+    "gitlink_oid": "cd489470abc0edfec4220027a7751d7de530b141",
+    "checkout_head": "cd489470abc0edfec4220027a7751d7de530b141",
+    "adopted_commit": "cd489470abc0edfec4220027a7751d7de530b141",
+    "registration_blob": "9012d9676dd03b7b0f076040debb2f25f12b2125",
+    "lock_blob": "29cf06efe3bc0868db60d234d093948b2df33585"
+  },
+  "session_id": "01a26311-f388-73f0-b3f3-1f98712a539a",
+  "generated_at": "2026-12-11T03:08:00.264046+00:00"
+}

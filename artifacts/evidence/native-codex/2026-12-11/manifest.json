@@ -1,0 +1,51 @@
+{
+  "evidence_version": 1,
+  "scope": "Native Codex CLI A to B, on the selected Windows worktree only",
+  "consumer_commit": "84d4987f5f0320922e9adde1cec24a707fc1c7c9",
+  "framework_commit": "cd489470abc0edfec4220027a7751d7de530b141",
+  "cli_version": "0.174.0-alpha.17",
+  "verified_checkout": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice",
+  "branch": "codex/governance-runtime-20261211",
+  "owner_decision": "Use the verified worktree. Retain the original checkout and uncommitted files in place.",
+  "route": {
+    "stage": "Native Codex lifecycle verification",
+    "tier": "T2",
+    "reason": "conservative fallback from model_select_dispatch",
+    "profile": "gpt-6.1-terra",
+    "effort": "medium"
+  },
+  "sessions": {
+    "A": {
+      "id": "01a26311-f388-73f0-b3f3-1f98712a539a",
+      "generation": 1,
+      "candidate_sha256": "8e25f0be9e54aab09172909371dc4cc85540acfd4527fb978600ee8a5fb40686",
+      "receipt_sha256": "3ae2084393c39bfc60f57de39402dace59df256f55cf59cbeb910cf5755c6a88",
+      "receipt": "20261211T030810586544Z_r2_dc87680c98254323b1997115166bbbe6",
+      "daily_memory": "written",
+      "record_identity": "d6129d27966b1ea5792c0d9973bb7801f352e91585fdb8ad4602127cfad02d90",
+      "usage": {
+        "input_tokens": 108744,
+        "cached_input_tokens": 79360,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 670,
+        "reasoning_output_tokens": 15
+      }
+    },
+    "B": {
+      "id": "01a26313-3b74-7ef1-994d-f03494ff8350",
+      "generation": 2,
+      "candidate_sha256": "41d10a28edcf67e40ea0b8028f8e520cf4d01680921e64a6cf4eb3aadd67e5f5",
+      "receipt_sha256": "3f37f62bc6de203274e273c62973620867ffa5a71b3ef4be549cdd5848cccc05",
+      "receipt": "20261211T030945934527Z_r2_efc42416d7514cb7b05fd2ad3026457d",
+      "daily_memory": "already_present",
+      "record_identity": "d6129d27966b1ea5792c0d9973bb7801f352e91585fdb8ad4602127cfad02d90",
+      "usage": {
+        "input_tokens": 160627,
+        "cached_input_tokens": 135168,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1301,
+        "reasoning_output_tokens": 23
+      }
+    }
+  }
+}

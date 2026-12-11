@@ -1,0 +1,17 @@
+{
+  "receipt_schema": "test_evidence_receipt.v0.1",
+  "status": "report_only",
+  "command": "python -X utf8 -B -m unittest discover -s tests -p test_curriculum_publication.py -v",
+  "exit_code": 0,
+  "started_at": "2026-12-11T03:07:57Z",
+  "finished_at": "2026-12-11T03:07:58Z",
+  "runner": "governance_tools.test_evidence_receipt_writer",
+  "linked_commit": "84d4987f5f0320922e9adde1cec24a707fc1c7c9",
+  "output_artifacts": [
+    "artifacts/evidence/test-results/cwp-native-a-01a26311-f388-73f0-b3f3-1f98712a539a.txt"
+  ],
+  "cannot_claim": [
+    "semantic correctness of the tested behavior",
+    "receipt authenticity: every field is fabricatable by a direct writer"
+  ]
+}

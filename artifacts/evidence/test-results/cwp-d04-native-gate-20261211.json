@@ -1,0 +1,17 @@
+{
+  "receipt_schema": "test_evidence_receipt.v0.1",
+  "status": "report_only",
+  "command": "python -X utf8 -B -m pytest -q tests/test_curriculum_publication.py --junitxml artifacts\\evidence\\test-results\\cwp-d04-native-gate-20261211.xml",
+  "exit_code": 0,
+  "started_at": "2026-12-11T03:05:39Z",
+  "finished_at": "2026-12-11T03:05:40Z",
+  "runner": "governance_tools.test_evidence_receipt_writer",
+  "linked_commit": "84d4987f5f0320922e9adde1cec24a707fc1c7c9",
+  "output_artifacts": [
+    "artifacts/evidence/test-results/cwp-d04-native-gate-20261211.txt"
+  ],
+  "cannot_claim": [
+    "semantic correctness of the tested behavior",
+    "receipt authenticity: every field is fabricatable by a direct writer"
+  ]
+}

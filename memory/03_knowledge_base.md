@@ -31,3 +31,17 @@
 - Oversight: auto
 - Summary: Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.
 
+## Preserve native handoff CWP-186A8C387F64 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Captured: 2026-12-12T16:36:44.564007+00:00
+- Approved by: governance-auto
+- Risk: low
+- Oversight: auto
+- Summary: Preserve native handoff CWP-186A8C387F64 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+
+## Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5.
+- Captured: 2026-12-12T16:38:19.838707+00:00
+- Approved by: governance-auto
+- Risk: low
+- Oversight: auto
+- Summary: Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5.
+

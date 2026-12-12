@@ -15,5 +15,7 @@
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.
 
 - Owner 選定 codex/governance-runtime-20261211 繼續。原生 Codex 的 A、B 均已正式收尾並釋放，B 已從專案記憶讀回交接。原目錄 HOLD 與未提交檔案保留原位。驗收見 artifacts/evidence/native-codex/2026-12-11/README.md。 <!-- memory_record_projection:active-task-summary:d58dcf494cda697a322a320da092b2fe7bddfadc7b0b8743e32ed9f4982aec41 -->
+- [x] Promoted memory: Preserve native handoff CWP-186A8C387F64 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- [x] Promoted memory: Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5.
 
-- AI Governance 已由 cd489470 更新至 e63db109，版本鎖與本機治理檢查通過。原生 Codex 收尾及跨工作階段驗收沿用 cd489470 的歷史紀錄，新副本尚未驗證實際觸發。 <!-- memory_record_projection:active-task-summary:5dd985ebbde2103fbe97123857ee415f0a54f1119889d3aa77ba68ce66c6fdbe -->
+- 獨立工作目錄 cwp-f7-e63db109 的原生 Codex A/B 驗收已完成，兩次正式收尾均已釋放。原目錄維持 HOLD，PR #38 維持 Draft。 <!-- memory_record_projection:active-task-summary:38b61c18ba2f0495d4043f05b2498129ff17bf818fcaa55f0f07f2cdbab8577a -->

@@ -61,3 +61,15 @@
 - Risk: low
 - Oversight: auto
 
+## Promotion: Preserve native handoff CWP-D48B54D6B22B for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261212T165257Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261212T165353Z.json
+- Risk: low
+- Oversight: auto
+

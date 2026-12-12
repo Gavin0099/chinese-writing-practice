@@ -17,5 +17,7 @@
 - Owner 選定 codex/governance-runtime-20261211 繼續。原生 Codex 的 A、B 均已正式收尾並釋放，B 已從專案記憶讀回交接。原目錄 HOLD 與未提交檔案保留原位。驗收見 artifacts/evidence/native-codex/2026-12-11/README.md。 <!-- memory_record_projection:active-task-summary:d58dcf494cda697a322a320da092b2fe7bddfadc7b0b8743e32ed9f4982aec41 -->
 - [x] Promoted memory: Preserve native handoff CWP-186A8C387F64 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5.
+- [x] Promoted memory: Preserve native handoff CWP-D48B54D6B22B for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- [x] Promoted memory: Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.
 
-- 獨立工作目錄 cwp-f7-e63db109 的原生 Codex A/B 驗收已完成，兩次正式收尾均已釋放。原目錄維持 HOLD，PR #38 維持 Draft。 <!-- memory_record_projection:active-task-summary:38b61c18ba2f0495d4043f05b2498129ff17bf818fcaa55f0f07f2cdbab8577a -->
+- 獨立工作目錄 4b3db29f 原生 A/B 收尾與交接讀回驗證已記錄；PR #38 維持 Draft，等待 CI。 <!-- memory_record_projection:active-task-summary:14cd842f13666b24fa7ebbabaa883b11a9e451c62e8c114fdd7142e2abee1748 -->

@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 
 def check_curriculum_paths(repo: Path, framework: Path) -> bool:
@@ -36,6 +38,29 @@ def check_curriculum_paths(repo: Path, framework: Path) -> bool:
     return bool(result["ok"])
 
 
+def run_runtime_smoke(repo: Path, env: dict[str, str]) -> bool:
+    """Exercise the real contract without writing runtime state into the checkout."""
+    failed = False
+    with TemporaryDirectory(prefix="governance-runtime-smoke-") as directory:
+        scratch = Path(directory)
+        shutil.copyfile(repo / "PLAN.md", scratch / "PLAN.md")
+        (scratch / ".governance").mkdir()
+        shutil.copyfile(repo / ".governance/version_manifest.yaml", scratch / ".governance/version_manifest.yaml")
+        for event in ("session_start", "pre_task", "post_task"):
+            arguments = [
+                "--harness", "codex", "--event-type", event,
+                "--project-root", str(scratch), "--plan-path", str(scratch / "PLAN.md"),
+                "--contract", str(repo / "contract.yaml"),
+            ]
+            print(f"\nruntime_hooks.smoke_test {' '.join(arguments)}", flush=True)
+            result = subprocess.run(
+                [sys.executable, "-m", "runtime_hooks.smoke_test", *arguments],
+                cwd=scratch, env={**env, "PYTHONDONTWRITEBYTECODE": "1"}, check=False,
+            )
+            failed |= result.returncode != 0
+    return not failed
+
+
 def main() -> int:
     repo = Path(__file__).resolve().parents[1]
     framework = repo / "ai-governance-framework"
@@ -59,17 +84,12 @@ def main() -> int:
         ("governance_tools.external_repo_readiness", framework_args),
         ("governance_tools.memory_workflow", ["--check", "--repo", ".", "--run-guard", "--fail-on-blocker"]),
     ]
-    for event in ("session_start", "pre_task", "post_task"):
-        checks.append(("runtime_hooks.smoke_test", [
-            "--harness", "codex", "--event-type", event,
-            "--project-root", ".", "--plan-path", "PLAN.md", "--contract", "contract.yaml",
-        ]))
-
     failed = not check_curriculum_paths(repo, framework)
     for module, arguments in checks:
         print(f"\n{module} {' '.join(arguments)}", flush=True)
         result = subprocess.run([sys.executable, "-m", module, *arguments], cwd=repo, env=env, check=False)
         failed |= result.returncode != 0
+    failed |= not run_runtime_smoke(repo, env)
     return int(failed)
 
 

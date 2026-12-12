@@ -16,4 +16,4 @@
 
 - Owner 選定 codex/governance-runtime-20261211 繼續。原生 Codex 的 A、B 均已正式收尾並釋放，B 已從專案記憶讀回交接。原目錄 HOLD 與未提交檔案保留原位。驗收見 artifacts/evidence/native-codex/2026-12-11/README.md。 <!-- memory_record_projection:active-task-summary:d58dcf494cda697a322a320da092b2fe7bddfadc7b0b8743e32ed9f4982aec41 -->
 
-- AI Governance cd489470 與原生 Codex 接續驗收已送交 [PR #38](https://github.com/Gavin0099/chinese-writing-practice/pull/38)。整合提交 4d388c0 已通過 [GitHub Actions Governance](https://github.com/Gavin0099/chinese-writing-practice/actions/runs/48706420230)。 <!-- memory_record_projection:active-task-summary:dcc1788b842b8b50591cd5b2973964ea003d24230381a398375bb42f3fd1b073 -->
+- AI Governance 已由 cd489470 更新至 e63db109，版本鎖與本機治理檢查通過。原生 Codex 收尾及跨工作階段驗收沿用 cd489470 的歷史紀錄，新副本尚未驗證實際觸發。 <!-- memory_record_projection:active-task-summary:5dd985ebbde2103fbe97123857ee415f0a54f1119889d3aa77ba68ce66c6fdbe -->

@@ -44,3 +44,5 @@ projection superseded them. History only; not current state.
 - Release Stabilization 已核對私人站版本，整合分支完成雙 agent 審查。F-04 使用流程與 QA-01 尚待確認。 <!-- memory_record_projection:active-task-summary:65c6e488e3484fdd9fbeed3a026fcb6c90107c3d5139bd9db0e150b41e49df18 -->
 
 - F-04 修正及範圍審查已完成，QA-01 iPhone 和私人站驗收仍待實機。 <!-- memory_record_projection:active-task-summary:1ac62b20a4ae7d812966b468e8e595760aaed1d4c9feccd1becafb78bf2df4a8 -->
+
+- AI Governance cd489470 與原生 Codex 接續驗收已送交 [PR #38](https://github.com/Gavin0099/chinese-writing-practice/pull/38)。整合提交 4d388c0 已通過 [GitHub Actions Governance](https://github.com/Gavin0099/chinese-writing-practice/actions/runs/48706420230)。 <!-- memory_record_projection:active-task-summary:dcc1788b842b8b50591cd5b2973964ea003d24230381a398375bb42f3fd1b073 -->

@@ -59,3 +59,11 @@
 - Oversight: auto
 - Summary: Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.
 
+## CANDIDATE / UNREVIEWED: Runtime smoke 覆寫現有工作階段指標
+
+- Root cause: synthetic session_start 即使啟用 NO_LEDGER_WRITE，仍會在指定的 project root 寫入 `.current-session-id`，直接指向工作樹會覆寫 live 指標。
+- Fix: 三個 runtime 事件在臨時專案執行，使用實際計畫、版本清單及原專案契約，避免寫入 live runtime。
+- Fix commit: `4fcc8228ea322649b2b6c0b575be14e330e8c7f2`
+- Test evidence: `artifacts/evidence/test-results/pr38-4fcc822-smoke.json`，exit_code=0；涵蓋成功與失敗時的 live runtime 保留。
+- Daily record: `memory/2026-12-13.md`（memory_record，commit `4fcc8228ea322649b2b6c0b575be14e330e8c7f2`）。
+

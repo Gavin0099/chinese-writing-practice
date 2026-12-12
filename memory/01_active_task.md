@@ -20,4 +20,4 @@
 - [x] Promoted memory: Preserve native handoff CWP-D48B54D6B22B for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.
 
-- 獨立工作目錄 4b3db29f 原生 A/B 收尾與交接讀回驗證已記錄；PR #38 維持 Draft，等待 CI。 <!-- memory_record_projection:active-task-summary:14cd842f13666b24fa7ebbabaa883b11a9e451c62e8c114fdd7142e2abee1748 -->
+- PR #38 工程審查 APPROVED，隔離與 CI 補測本機通過；最終 draft head 遠端 CI 待驗，未合併。 <!-- memory_record_projection:active-task-summary:656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07 -->

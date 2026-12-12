@@ -1,0 +1,17 @@
+{
+  "receipt_schema": "test_evidence_receipt.v0.1",
+  "status": "report_only",
+  "command": "python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_governance_smoke.py",
+  "exit_code": 0,
+  "started_at": "2026-12-12T17:09:28Z",
+  "finished_at": "2026-12-12T17:09:30Z",
+  "runner": "governance_tools.test_evidence_receipt_writer",
+  "linked_commit": "4fcc8228ea322649b2b6c0b575be14e330e8c7f2",
+  "output_artifacts": [
+    "artifacts/evidence/test-results/pr38-4fcc822-smoke.txt"
+  ],
+  "cannot_claim": [
+    "semantic correctness of the tested behavior",
+    "receipt authenticity: every field is fabricatable by a direct writer"
+  ]
+}

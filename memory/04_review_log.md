@@ -73,3 +73,14 @@
 - Risk: low
 - Oversight: auto
 
+
+<!-- memory_record_projection:review-log:656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07`
+- Commit binding: `d9e994d39232f8c83cefa5fa020b13ad6aef03c7` (bound)
+- Record: PR #38 工程審查 APPROVED（低風險），範圍 acbd77a..d9e994d，框架固定 4b3db29f。原 BLOCKING：scripts/check_governance.py 成功執行時兩次重現覆寫 live session marker；已隔離三事件，真實契約驗證且 marker bytes 未變。原 WARNING：CI 測試不完整，已補齊；本機 17 項通過，含證據雜湊檢查。原生第 3 與第 4 代回執各自獨立驗證；歷史 10 項 missing_canonical_memory 為非阻擋警告。不宣稱普遍強制執行，尚須確認最終推送 draft head 的遠端 CI；未合併。
+- Validation boundary: PASS: artifacts/evidence/test-results/pr38-d9e994d-integration.json -> exit_code=0
+- Next action: 推送最終 draft head 並驗證遠端 CI。
+- PLAN reconciliation: `not_applicable`

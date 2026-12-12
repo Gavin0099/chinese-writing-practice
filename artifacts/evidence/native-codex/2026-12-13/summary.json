@@ -1,0 +1,103 @@
+{
+  "evidence_version": 1,
+  "consumer_commit": "c348a0586f2e1c88b1bedcb8572156b420195fb3",
+  "framework_commit": "e63db109e926860b10e0ab52cade9ca23a2719dd",
+  "sessions": {
+    "A": {
+      "session_id": "01a26b1c-b0c4-7420-9ff3-98a3781111a5",
+      "generation": 1,
+      "candidate_sha256": "e94226eef543db70dc42a80420c29a399bc8a4be16d40f2471cd83b948748971",
+      "receipt_sha256": "99484ace6be515495732477b186cf1f3b092d2924a6e047c044942797504b915",
+      "daily_record_identity": "17cd41731df721adb5c70f5454cf707c64aaf84b727194bf4b2f8f666fa064df",
+      "daily_write_status": "written",
+      "prompt_sha256": "753e19586aaf1db48494347c4e146d45e0707c10f65d2a8b25168b15fff20507",
+      "native_start": "verified",
+      "preparation": "PREPARED",
+      "native_stop": "verified",
+      "closeout": "VALID",
+      "ownership": "RELEASED",
+      "model_effort": "verified against native turn_context"
+    },
+    "B": {
+      "session_id": "01a26b1d-c99e-7c01-affc-a209903c5c57",
+      "generation": 2,
+      "candidate_sha256": "f25645060f28daf2cac775123a22b951d3d1861668bac25ef937433cb9189927",
+      "receipt_sha256": "0b95ee517fd117338a7ab167e93e6784321e54e273eff563cf29b87ef6f6daf5",
+      "daily_record_identity": "17cd41731df721adb5c70f5454cf707c64aaf84b727194bf4b2f8f666fa064df",
+      "daily_write_status": "already_present",
+      "prompt_sha256": "0440afcb7a343d4e4e0e7f2703ace3c7f9dc5a8bfe4a927ba874fd95c6b43157",
+      "native_start": "verified",
+      "preparation": "PREPARED",
+      "native_stop": "verified",
+      "closeout": "VALID",
+      "ownership": "RELEASED",
+      "model_effort": "verified against native turn_context"
+    }
+  },
+  "handoff": {
+    "source": "completed native command events: daily read, candidate hash, submitted observations",
+    "event_order_verified": true,
+    "exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "answers_absent_from_start_prompt": true,
+    "marker_sha256": "ce085352082a9125243e6ea98ada888cc85a87623ea64db3b86ec49647b40704"
+  },
+  "native_profiles_and_usage": {
+    "initial_failed": {
+      "session_id": "01a26b1b-4bc0-7701-babe-c9358188d37a",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 53282,
+        "cached_input_tokens": 38656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 255,
+        "reasoning_output_tokens": 16
+      }
+    },
+    "A": {
+      "session_id": "01a26b1c-b0c4-7420-9ff3-98a3781111a5",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 129014,
+        "cached_input_tokens": 120960,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 616,
+        "reasoning_output_tokens": 11
+      }
+    },
+    "B": {
+      "session_id": "01a26b1d-c99e-7c01-affc-a209903c5c57",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 284838,
+        "cached_input_tokens": 252032,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1500,
+        "reasoning_output_tokens": 58
+      }
+    }
+  },
+  "canonical_gate": {
+    "ok": true,
+    "summary": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "failure_test_validation_ok": true,
+    "latest_json_sha256": "7ee858fd3a1ba17be177a8df7b2046a6034a192d298fbafe0b3c81af6c044f25"
+  },
+  "limitations": [
+    "First A attempt had an identity but did not prepare; excluded from success.",
+    "Both recovery probes reported UNKNOWN/REQUEST_MISSING; release, canonical closeout, receipt and completion are separate observed evidence, not recovery success.",
+    "The model and effort are read from each corresponding native rollout turn_context.",
+    "This report does not establish broad enforcement, production readiness, or future session behavior."
+  ],
+  "verification_scope": "Live A/B source artifacts checked at packaging time; raw source artifacts remain local."
+}

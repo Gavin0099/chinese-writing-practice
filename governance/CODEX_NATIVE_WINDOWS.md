@@ -2,12 +2,18 @@
 
 專案目前使用 `codex/governance-runtime-20261211`。2026-12-11 的[原生驗收](../artifacts/evidence/native-codex/2026-12-11/README.md)列出兩個獨立工作階段的回執、記憶讀回與限制。
 
-從新的 Windows 終端機開啟已驗證的工作目錄。
+## 2026-12-13 獨立 primary 驗收
+
+[本次 A/B 驗收證據](../artifacts/evidence/native-codex/2026-12-13/README.md)使用獨立 primary 工作目錄，framework gitlink 為 `e63db109`。驗收使用 Codex CLI 0.177.1，兩個原生 hooks 的信任狀態均已確認。信任依工作目錄分開管理，啟動後可用 `/hooks` 檢查目前目錄的狀態。
+
+從新的 Windows 終端機啟動，可避免承接桌面程序的工作階段身分與 Git 環境覆寫：
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice'
+Set-Location -LiteralPath (Join-Path $HOME '.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice')
 codex --no-daemon
 ```
+
+2026-12-11 的歷史驗收使用 `cwp-ab-1211/chinese-writing-practice`，保留其紀錄供查閱。兩次新驗收的 recovery probe 為 `UNKNOWN/REQUEST_MISSING`，應與另行驗證的回執及所有權釋放分開判讀。
 
 一般開發先看 [PLAN](../PLAN.md) 與[目前任務](../memory/01_active_task.md)。需要交接時，再讀每日紀錄及對應的 `artifacts/runtime/closeouts/<session-id>.json`。同一天的每日紀錄可能去重，每次正式收尾仍有自己的回執。
 
@@ -17,7 +23,7 @@ codex --no-daemon
 
 正常環境可從框架目錄直接執行 `governance_tools/prepare_closeout_candidate.py`。本次使用的 Windows 沙箱帳號與簽出檔案的擁有者不同。如果 Git 拒絕這兩個已確認信任的路徑，可在原生工作階段自己的 shell 使用下例。它只為該子程序指定兩個 Git 路徑，使用者設定、檔案擁有者與 Codex hook 信任均維持原樣。從桌面啟動獨立 CLI 時，請使用新終端機的環境，以免承接上一個工作階段的身分或 Git 設定。
 
-從專案根目錄執行，將最後一行的路徑換成這個工作階段已寫好的 UTF-8 JSON。這個準備步驟僅用於已獲授權的正式收尾。
+從專案根目錄執行，將最後一行的路徑換成這個工作階段已寫好的 UTF-8 JSON。這個輔助準備步驟僅用於 Owner 另行明確要求結束目前工作階段，並已授權正式收尾的情況。
 
 ```powershell
 $prepare = @'

@@ -1,10 +1,12 @@
 # Windows 原生 Codex 收尾
 
-專案目前使用 `codex/governance-runtime-20261211`。2026-12-11 的[原生驗收](../artifacts/evidence/native-codex/2026-12-11/README.md)列出兩個獨立工作階段的回執、記憶讀回與限制。
+目前的 Windows 原生 Codex 驗收基線為 consumer `45e469bb4a5e201b9da7e0b29126cd44cd324732` 與 framework `4b3db29f45b22d969a411e017a12af7fe7e9dcd4`。2026-12-13 的[本輪 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-4b3db29f/README.md)涵蓋兩次獨立原生 SessionStart、Stop 回執、正式收尾、所有權釋放及 B 對 A 交接的讀回。A 寫入每日記錄，B 的同日記錄依框架去重而沿用 A 的記錄。此結果限於所列工作目錄、版本及兩次工作階段，不代表其他環境或未來工作階段均已驗證。
 
-## 2026-12-13 獨立 primary 驗收
+2026-12-11 的[原生驗收](../artifacts/evidence/native-codex/2026-12-11/README.md)保留供查閱。
 
-[本次 A/B 驗收證據](../artifacts/evidence/native-codex/2026-12-13/README.md)使用獨立 primary 工作目錄，framework gitlink 為 `e63db109`。驗收使用 Codex CLI 0.177.1，兩個原生 hooks 的信任狀態均已確認。信任依工作目錄分開管理，啟動後可用 `/hooks` 檢查目前目錄的狀態。
+## 2026-12-13 e63db109 歷史驗收
+
+[該次 A/B 驗收證據](../artifacts/evidence/native-codex/2026-12-13/README.md)使用獨立 primary 工作目錄，framework gitlink 為 `e63db109`。驗收使用 Codex CLI 0.177.1，兩個原生 hooks 的信任狀態均已確認。信任依工作目錄分開管理，啟動後可用 `/hooks` 檢查目前目錄的狀態。
 
 從新的 Windows 終端機啟動，可避免承接桌面程序的工作階段身分與 Git 環境覆寫：
 

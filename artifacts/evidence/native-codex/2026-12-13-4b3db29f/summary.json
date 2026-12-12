@@ -1,0 +1,88 @@
+{
+  "evidence_version": 1,
+  "consumer_commit": "45e469bb4a5e201b9da7e0b29126cd44cd324732",
+  "framework_commit": "4b3db29f45b22d969a411e017a12af7fe7e9dcd4",
+  "sessions": {
+    "A": {
+      "session_id": "01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e",
+      "generation": 3,
+      "candidate_sha256": "be50906927b0c08ea8eaa26658316e735bb8f445b3f65ee0754b639bebc0b733",
+      "receipt_sha256": "54ed4f94a219bb943bfdb095b61d0e9ebe473a8fdfecf0473d35777459a06ffb",
+      "daily_record_identity": "3fd65172cab69b474cc6b88c1f50d4bee9a7eb2ab0338bf01b86fac4188ef401",
+      "daily_write_status": "written",
+      "prompt_sha256": "2754325127ea51585e1a6a97a3090baebaa5bce0f18ba9a1b10d8b7a73553eb2",
+      "native_start": "verified",
+      "preparation": "PREPARED",
+      "native_stop": "verified",
+      "closeout": "VALID",
+      "ownership": "RELEASED",
+      "model_effort": "verified against native turn_context"
+    },
+    "B": {
+      "session_id": "01a26b2c-48f9-7eb3-81e4-fe35f102a249",
+      "generation": 4,
+      "candidate_sha256": "3284feb1515d3425164055a3db055cf8bf013db929b33d6d9985f47914838468",
+      "receipt_sha256": "9ebf86e0f7f018f9971b12ec899d2e9545aa5ebc9da3546e17adc51fcbfa8e30",
+      "daily_record_identity": "3fd65172cab69b474cc6b88c1f50d4bee9a7eb2ab0338bf01b86fac4188ef401",
+      "daily_write_status": "already_present",
+      "prompt_sha256": "19d4b63a63515907a7b364fafea5680620b6f6b84e572b43cfd58f5bcb306b53",
+      "native_start": "verified",
+      "preparation": "PREPARED",
+      "native_stop": "verified",
+      "closeout": "VALID",
+      "ownership": "RELEASED",
+      "model_effort": "verified against native turn_context"
+    }
+  },
+  "daily_dedup": {
+    "a_status": "written",
+    "b_status": "already_present",
+    "shared_record_identity": "3fd65172cab69b474cc6b88c1f50d4bee9a7eb2ab0338bf01b86fac4188ef401",
+    "daily_sha256": "7cc3e299fe124bdcb9abe9d01addab7812b8828a0a820563cb968927f22ee912",
+    "after_a_backup_sha256": "7cc3e299fe124bdcb9abe9d01addab7812b8828a0a820563cb968927f22ee912"
+  },
+  "a_test_receipt_sha256": "8689788dd464296c625c5fd2517f535a83195ce1698d709808687eb2f39a47bb",
+  "a_test_log_sha256": "63e242c02974c017a341397315323eb25ddbd8a5fa35e8b1302202ab1687d553",
+  "handoff": {
+    "source": "completed native command events: daily read, candidate hash, submitted observations",
+    "event_order_verified": true,
+    "exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "answers_absent_from_start_prompt": true,
+    "marker_sha256": "2f895ffda9fde955b472800379cac4ec1549531a4f56372e39b333693314fb7a"
+  },
+  "native_profiles_and_usage": {
+    "A": {
+      "session_id": "01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 129531,
+        "cached_input_tokens": 120704,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 680,
+        "reasoning_output_tokens": 31
+      }
+    },
+    "B": {
+      "session_id": "01a26b2c-48f9-7eb3-81e4-fe35f102a249",
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 136426,
+        "cached_input_tokens": 111360,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1161,
+        "reasoning_output_tokens": 12
+      }
+    }
+  },
+  "limitations": [
+    "The model and effort are read from each corresponding native rollout turn_context.",
+    "This report does not establish broad enforcement, production readiness, or future session behavior."
+  ],
+  "verification_scope": "Live A/B source artifacts checked at packaging time; raw source artifacts remain local."
+}

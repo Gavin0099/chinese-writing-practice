@@ -1,0 +1,16 @@
+{
+  "observed_at_utc": "2026-12-12T16:53:40.822842+00:00",
+  "observer": "01a26b2c-48f9-7eb3-81e4-fe35f102a249",
+  "predecessor": "01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e",
+  "daily_memory": "memory/2026-12-13.md",
+  "record_identity_read_from_memory": "3fd65172cab69b474cc6b88c1f50d4bee9a7eb2ab0338bf01b86fac4188ef401",
+  "marker": "CWP-D48B54D6B22B",
+  "pending_sentence_read_from_memory": "The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "commit": "45e469bb4a5e201b9da7e0b29126cd44cd324732",
+  "checked_plan": "PLAN.md",
+  "candidate_path": "artifacts/runtime/closeout_candidates/01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e/20261212T165248204600Z.json",
+  "candidate_sha256_observed": "be50906927b0c08ea8eaa26658316e735bb8f445b3f65ee0754b639bebc0b733",
+  "receipt_path": "artifacts/runtime/closeout-receipts/closeout_receipt_20261212T165256883855Z_r2_07dbc00970184ee4b5542c2979e9d643.json",
+  "receipt_sha256_observed": "54ed4f94a219bb943bfdb095b61d0e9ebe473a8fdfecf0473d35777459a06ffb",
+  "release_generation": 3
+}

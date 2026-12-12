@@ -9,3 +9,5 @@ A 寫入每日記錄，B 的回執為 `already_present`，沿用相同 commit �
 兩次啟動的模型、effort 與 token 用量記於 [summary.json](summary.json)，模型與 effort 來自各自的原生 turn_context。原始對話與本機設定未納入。
 
 此證據限於上述兩次驗收，不代表一般環境強制執行或未來工作階段必然成功。
+
+CI 會重新檢查此處提交的證據雜湊；原始回執及逐字紀錄保留於本機，未納入提交，這些紀錄亦不能證明未來工作階段的表現。可在專案根目錄執行 `python -m pytest tests/test_native_adoption.py` 重跑檢查。

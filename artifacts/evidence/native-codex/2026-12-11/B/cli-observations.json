@@ -1,0 +1,38 @@
+{
+  "session_id": "01a26313-3b74-7ef1-994d-f03494ff8350",
+  "requested_profile": "gpt-6.1-terra",
+  "requested_effort": "medium",
+  "observed_profile_effort": [
+    [
+      "gpt-6.1-terra",
+      "medium"
+    ]
+  ],
+  "usage": {
+    "input_tokens": 160627,
+    "cached_input_tokens": 135168,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1301,
+    "reasoning_output_tokens": 23
+  },
+  "start": "2026-12-11T11:08:53.973338+08:00",
+  "end": {
+    "exit_code": 0,
+    "at": "2026-12-11T11:09:51.870505+08:00"
+  },
+  "cwd": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice",
+  "fresh_cli_not_resumed": true,
+  "git_env_clean": true,
+  "native_hook_trust_bypass": false,
+  "private_codex_memory_disabled": true,
+  "prompt_sha256": "e5b4833e72f085e1a83286c5d64fc39405730dd3f7ec85f011394508fac6b7b3",
+  "answers_absent_from_start_prompt": true,
+  "read_sequence": {
+    "first_answer_source": "project daily Markdown read",
+    "first_command_retrieved_daily": true,
+    "daily_read_call": 1,
+    "candidate_hash_call": 3,
+    "submitted_readback_call": 4,
+    "all_success": true
+  }
+}

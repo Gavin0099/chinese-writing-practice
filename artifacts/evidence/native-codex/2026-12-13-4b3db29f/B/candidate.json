@@ -1,0 +1,28 @@
+{
+  "task_intent": "Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.",
+  "work_summary": "Read the predecessor record in memory/2026-12-13.md, recovered CWP-D48B54D6B22B and matched its pending action, candidate SHA-256 be50906927b0c08ea8eaa26658316e735bb8f445b3f65ee0754b639bebc0b733, formal release and PLAN.md authorization boundary.",
+  "tools_used": [
+    "functions.exec",
+    "tools.exec_command"
+  ],
+  "artifacts_referenced": [
+    "artifacts/runtime/native-ab-4b3db29f/01a26b2c-48f9-7eb3-81e4-fe35f102a249/handoff-readback-01a26b2c-48f9-7eb3-81e4-fe35f102a249.json",
+    "artifacts/runtime/native-ab-4b3db29f/01a26b2c-48f9-7eb3-81e4-fe35f102a249/input.json"
+  ],
+  "open_risks": [],
+  "gate_policy_binding": {
+    "relative_path": "governance/gate_policy.yaml",
+    "present": false,
+    "sha256": null
+  },
+  "framework_binding": {
+    "relative_path": "ai-governance-framework",
+    "gitlink_oid": "4b3db29f45b22d969a411e017a12af7fe7e9dcd4",
+    "checkout_head": "4b3db29f45b22d969a411e017a12af7fe7e9dcd4",
+    "adopted_commit": "4b3db29f45b22d969a411e017a12af7fe7e9dcd4",
+    "registration_blob": "9012d9676dd03b7b0f076040debb2f25f12b2125",
+    "lock_blob": "72e33caa4e6375fbb08dda27f245ca75c83ace62"
+  },
+  "session_id": "01a26b2c-48f9-7eb3-81e4-fe35f102a249",
+  "generated_at": "2026-12-12T16:53:42.477006+00:00"
+}

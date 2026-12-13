@@ -1,0 +1,15 @@
+{
+  "session_id": "01a26311-f388-73f0-b3f3-1f98712a539a",
+  "completed_at": "2026-12-11T03:08:11.404624+00:00",
+  "required_artifacts": [
+    "artifacts\\runtime\\candidates\\01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts\\runtime\\curated\\01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts\\runtime\\summaries\\01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts\\governance\\runtime_phase_summary.json",
+    "artifacts\\runtime\\closeouts\\01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts\\runtime\\verdicts\\01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts\\runtime\\traces\\01a26311-f388-73f0-b3f3-1f98712a539a.json",
+    "artifacts\\session\\claim-enforcement\\01a26311-f388-73f0-b3f3-1f98712a539a\\claim-enforcement-check.json"
+  ],
+  "canonical_closeout_sha256": "9535782f5bc01ed992a662929c34d9298543c02ff061b19c1ada7527c82d9fc5"
+}

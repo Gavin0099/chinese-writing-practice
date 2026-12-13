@@ -1,0 +1,60 @@
+{
+  "source": "junit-xml",
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_names": [
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_ci_entrypoint_handles_nul_separated_paths",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_missing_path_input_fails",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_normalized_path_and_component_boundaries",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_private_directory_and_moved_workbook_fail",
+    "tests.test_curriculum_publication.CurriculumPublicationTests::test_synthetic_and_nearby_paths_pass",
+    "artifacts.runtime.native-ab-20261211-xkvtenxn.test_native_summary::test_invalid_work_summary_with_only_a_hash_and_test_count_is_rejected",
+    "artifacts.runtime.native-ab-20261211-xkvtenxn.test_native_summary::test_single_filename_is_sufficient_at_the_summary_boundary",
+    "artifacts.runtime.native-ab-20261211-xkvtenxn.test_native_summary::test_release_summary_still_requires_separate_check_evidence"
+  ],
+  "failure_test_validation": {
+    "ok": true,
+    "required_categories": [
+      "invalid_input",
+      "boundary",
+      "failure_path"
+    ],
+    "coverage": {
+      "invalid_input": {
+        "count": 1,
+        "matches": [
+          "artifacts.runtime.native-ab-20261211-xkvtenxn.test_native_summary::test_invalid_work_summary_with_only_a_hash_and_test_count_is_rejected"
+        ]
+      },
+      "boundary": {
+        "count": 1,
+        "matches": [
+          "artifacts.runtime.native-ab-20261211-xkvtenxn.test_native_summary::test_single_filename_is_sufficient_at_the_summary_boundary"
+        ]
+      },
+      "failure_path": {
+        "count": 2,
+        "matches": [
+          "tests.test_curriculum_publication.curriculumpublicationtests::test_missing_path_input_fails",
+          "tests.test_curriculum_publication.curriculumpublicationtests::test_private_directory_and_moved_workbook_fail"
+        ]
+      },
+      "rollback_cleanup": {
+        "count": 1,
+        "matches": [
+          "artifacts.runtime.native-ab-20261211-xkvtenxn.test_native_summary::test_release_summary_still_requires_separate_check_evidence"
+        ]
+      }
+    },
+    "warnings": [],
+    "errors": []
+  },
+  "failure_disposition": null,
+  "diagnostics": [],
+  "warnings": [],
+  "errors": [],
+  "ok": true
+}

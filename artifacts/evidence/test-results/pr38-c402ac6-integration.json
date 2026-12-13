@@ -1,0 +1,17 @@
+{
+  "receipt_schema": "test_evidence_receipt.v0.1",
+  "status": "report_only",
+  "command": "python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_curriculum_publication.py tests/test_governance_smoke.py tests/test_native_adoption.py artifacts/evidence/native-codex/2026-12-11/test_evidence.py artifacts/evidence/native-codex/2026-12-11/test_native_summary.py",
+  "exit_code": 0,
+  "started_at": "2026-12-13T04:49:44Z",
+  "finished_at": "2026-12-13T04:49:47Z",
+  "runner": "governance_tools.test_evidence_receipt_writer",
+  "linked_commit": "c402ac60ee6bf66ab18bd4e76a0f03afde26ca70",
+  "output_artifacts": [
+    "artifacts/evidence/test-results/pr38-c402ac6-integration.txt"
+  ],
+  "cannot_claim": [
+    "semantic correctness of the tested behavior",
+    "receipt authenticity: every field is fabricatable by a direct writer"
+  ]
+}

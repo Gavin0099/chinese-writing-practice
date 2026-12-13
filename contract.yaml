@@ -19,6 +19,7 @@ ai_behavior_override:
   - AGENTS.base.md
 rule_roots:
   - governance/rules
-validators: []
+validators:
+  - governance/validators/curriculum_publication.py
 evidence_roots:
   - artifacts

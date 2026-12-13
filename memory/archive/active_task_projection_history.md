@@ -44,3 +44,19 @@ projection superseded them. History only; not current state.
 - Release Stabilization 已核對私人站版本，整合分支完成雙 agent 審查。F-04 使用流程與 QA-01 尚待確認。 <!-- memory_record_projection:active-task-summary:65c6e488e3484fdd9fbeed3a026fcb6c90107c3d5139bd9db0e150b41e49df18 -->
 
 - F-04 修正及範圍審查已完成，QA-01 iPhone 和私人站驗收仍待實機。 <!-- memory_record_projection:active-task-summary:1ac62b20a4ae7d812966b468e8e595760aaed1d4c9feccd1becafb78bf2df4a8 -->
+
+- AI Governance cd489470 與原生 Codex 接續驗收已送交 [PR #38](https://github.com/Gavin0099/chinese-writing-practice/pull/38)。整合提交 4d388c0 已通過 [GitHub Actions Governance](https://github.com/Gavin0099/chinese-writing-practice/actions/runs/48706420230)。 <!-- memory_record_projection:active-task-summary:dcc1788b842b8b50591cd5b2973964ea003d24230381a398375bb42f3fd1b073 -->
+
+- AI Governance 已由 cd489470 更新至 e63db109，版本鎖與本機治理檢查通過。原生 Codex 收尾及跨工作階段驗收沿用 cd489470 的歷史紀錄，新副本尚未驗證實際觸發。 <!-- memory_record_projection:active-task-summary:5dd985ebbde2103fbe97123857ee415f0a54f1119889d3aa77ba68ce66c6fdbe -->
+
+- 獨立工作目錄 cwp-f7-e63db109 的原生 Codex A/B 驗收已完成，兩次正式收尾均已釋放。原目錄維持 HOLD，PR #38 維持 Draft。 <!-- memory_record_projection:active-task-summary:38b61c18ba2f0495d4043f05b2498129ff17bf818fcaa55f0f07f2cdbab8577a -->
+
+- 獨立工作目錄 4b3db29f 原生 A/B 收尾與交接讀回驗證已記錄；PR #38 維持 Draft，等待 CI。 <!-- memory_record_projection:active-task-summary:14cd842f13666b24fa7ebbabaa883b11a9e451c62e8c114fdd7142e2abee1748 -->
+
+- PR #38 工程審查 APPROVED，隔離與 CI 補測本機通過；最終 draft head 遠端 CI 待驗，未合併。 <!-- memory_record_projection:active-task-summary:656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07 -->
+
+- PR #38 已由 F-7 更新至 fe39ff48（c402ac6）。提交後核對遠端版本及 lock 一致，17 項回歸通過。Codex 兩個 hook 已啟用且受信任，原生 A/B 實測仍以 4b3db29f 為準。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:353613829146076fcf6361816b62d4cc54f29464430fd1daaf3784b0450a85e7 -->
+
+- PR #38 的 fe39ff48 原生 A/B 驗收通過。5eb3432 上兩次 Stop 均為 VALID / RELEASED，B 依指示從專案每日記憶讀回 A 的交接內容。證據見 c787f7b。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093 -->
+
+- PR #38 NLC cd8028d 通過兩份隔離副本的無提示接續與同 ID 復原驗收，證據見 artifacts/evidence/native-codex/2026-12-13-nlc。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:8cd5ab2b491779ec2335fdf5e9e09953ffa69a0b7f3d86fd4a756bf49ac93ee6 -->

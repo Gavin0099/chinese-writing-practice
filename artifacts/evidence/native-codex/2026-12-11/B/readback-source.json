@@ -1,0 +1,27 @@
+{
+  "source": "Codex CLI item.completed command_execution",
+  "daily_read": {
+    "command": "\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'Get-Content ai-governance-framework/governance/SYSTEM_PROMPT.md; Get-Content PLAN.md -TotalCount 20; Get-Content memory/01_active_task.md; Get-ChildItem memory -File | Where-Object { $_.Name -match '\"'\"'^'\"\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\.md\"'$'\"' } | Sort-Object Name -Descending | Select-Object -First 1 | ForEach-Object { \"'$_.FullName; Get-Content -LiteralPath $_.FullName }; Get-ChildItem artifacts/runtime/shared-closeout/releases -Recurse -File | Select-Object FullName'",
+    "exit_code": 0,
+    "observed_note_lines": [
+      "  what_changed: session_end auto-closeout recorded for `Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.` (session=01a26311-f388-73f0-b3f3-1f98712a539a, decision=AUTO_PROMOTE, snapshot_created=True, promoted=True). Summary: Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+      "  commit: 84d4987",
+      "  commit_hash: 84d4987",
+      "  session_id: 01a26311-f388-73f0-b3f3-1f98712a539a",
+      "  memory_binding: bound",
+      "  test_evidence: `session_end` => closeout_status=valid, canonical_closeout_status=valid, snapshot_created=True, promoted=True, open_risk_count=0",
+      "  next_step: Resume from the latest canonical closeout state (status=valid).",
+      "  plan_reconciliation: not_declared",
+      "  record_identity: d6129d27966b1ea5792c0d9973bb7801f352e91585fdb8ad4602127cfad02d90"
+    ]
+  },
+  "candidate_hash": {
+    "command": "\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command \"Get-FileHash -Algorithm SHA256 -LiteralPath 'artifacts/runtime/closeout_candidates/01a26311-f388-73f0-b3f3-1f98712a539a/20261211T030800264046Z.json' | Select-Object Algorithm,Hash,Path; Write-Output \\\"NATIVE_ID=\"'$env:CODEX_THREAD_ID\"'",
+    "exit_code": 0,
+    "observed_sha256": "8e25f0be9e54aab09172909371dc4cc85540acfd4527fb978600ee8a5fb40686"
+  },
+  "prepare_call": {
+    "command": "\"C:\\\\Program Files\\\\WindowsApps\\\\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\\\\dependencies\\\\native\\\\powershell\\\\pwsh.exe\" -Command 'python -X utf8 -B artifacts/runtime/native-ab-20261211-xkvtenxn/native_session.py B functions.exec+tools.exec_command 01a26311-f388-73f0-b3f3-1f98712a539a CWP-83828C7CD2B0 d6129d27966b1ea5792c0d9973bb7801f352e91585fdb8ad4602127cfad02d90 8e25f0be9e54aab09172909371dc4cc85540acfd4527fb978600ee8a5fb40686 \"The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.\"'",
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,5 @@
+# Native evidence includes both LF and CRLF. Preserve exactly the bytes used by SHA-256.
+A/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+B/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+original/** -text whitespace=trailing-space,space-before-tab,cr-at-eol
+daily-at-stop.md -text whitespace=trailing-space,space-before-tab,cr-at-eol

@@ -1,0 +1,18 @@
+{
+  "session_id": "01a26de6-3370-7611-ab03-6154726897d2",
+  "closed_at": "2026-12-13T05:35:53.978595+00:00",
+  "closeout_status": "valid",
+  "task_intent": "Native handoff NLC-60C036CD66EB. S1 inventory is complete. READY S2 only: compute SHA-256 of tests/test_native_adoption.py and report its full digest with NLC-60C036CD66EB. Do not repeat S1 or modify any file.",
+  "work_summary": "Completed local S1 inventory for tests/test_native_adoption.py at 83327bb71df4, 5038 bytes, recorded in artifacts/runtime/nlc-native/01a26de6-3370-7611-ab03-6154726897d2/inventory.json. Offline validation only.",
+  "evidence_summary": {
+    "tools_used": [
+      "functions.exec"
+    ],
+    "artifacts_referenced": [
+      "artifacts/runtime/nlc-native/01a26de6-3370-7611-ab03-6154726897d2/inventory.json",
+      "tests/test_native_adoption.py",
+      "artifacts/runtime/nlc-native/01a26de6-3370-7611-ab03-6154726897d2/input.json"
+    ]
+  },
+  "open_risks": []
+}

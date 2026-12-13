@@ -29,3 +29,7 @@ jobs:
         run: python -X utf8 -m governance_tools.hook_installer --repo .. --framework-root . --hooks-only
       - name: Check governance
         run: python -X utf8 scripts/check_governance.py
+      - name: Run focused governance tests
+        run: |
+          python -m pip install pytest==8.3.5
+          python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_curriculum_publication.py tests/test_governance_smoke.py tests/test_native_adoption.py artifacts/evidence/native-codex/2026-12-11/test_evidence.py artifacts/evidence/native-codex/2026-12-11/test_native_summary.py

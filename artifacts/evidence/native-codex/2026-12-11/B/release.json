@@ -1,0 +1,14 @@
+{
+  "candidate_identity": {
+    "relative_path": "artifacts/runtime/closeout_candidates/01a26313-3b74-7ef1-994d-f03494ff8350/20261211T030931682923Z.json",
+    "sha256": "41d10a28edcf67e40ea0b8028f8e520cf4d01680921e64a6cf4eb3aadd67e5f5"
+  },
+  "consumer_root": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice",
+  "expected_text_digest": "b669e1d6eaff4584d7b7e2e5692c9f19f8a55896e1d160b48f1f1c71250756df",
+  "generation": 2,
+  "receipt_identity": "20261211T030945934527Z_r2_efc42416d7514cb7b05fd2ad3026457d",
+  "receipt_sha256": "3f37f62bc6de203274e273c62973620867ffa5a71b3ef4be549cdd5848cccc05",
+  "schema_version": "1.0",
+  "session_id": "01a26313-3b74-7ef1-994d-f03494ff8350",
+  "state": "RELEASED"
+}

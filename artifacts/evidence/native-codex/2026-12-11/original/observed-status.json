@@ -1,0 +1,24 @@
+{
+  "status": "EARLY_HOLD_UNKNOWN",
+  "session_id": "01a26309-b504-7442-95a2-384d1e765842",
+  "generation": 1,
+  "owner": "HOLD",
+  "lock": "free_observed",
+  "evidence": {
+    "canonical": "present",
+    "completion": "present",
+    "request": "missing",
+    "finalized": "missing",
+    "receipt": "missing",
+    "release": "missing",
+    "checkpoint": "unknown",
+    "ingestion_proof": "unknown"
+  },
+  "observation_only": true,
+  "process_dead": "not_established",
+  "owner_session_id": "01a26309-b504-7442-95a2-384d1e765842",
+  "reason": "REQUEST_MISSING",
+  "safe_action": [
+    "保留證據；不要 replay；不要 reset owner；交 operator 判斷。"
+  ]
+}

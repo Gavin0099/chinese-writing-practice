@@ -1,0 +1,3 @@
+A/candidate.json -text
+B/candidate.json -text
+daily-at-stop.md -text whitespace=cr-at-eol

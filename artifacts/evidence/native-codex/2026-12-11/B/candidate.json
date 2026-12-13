@@ -1,0 +1,28 @@
+{
+  "task_intent": "Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.",
+  "work_summary": "Read the predecessor record in memory/2026-12-11.md, recovered CWP-83828C7CD2B0 and matched its pending action, candidate SHA-256 8e25f0be9e54aab09172909371dc4cc85540acfd4527fb978600ee8a5fb40686, formal release and PLAN.md authorization boundary.",
+  "tools_used": [
+    "functions.exec",
+    "tools.exec_command"
+  ],
+  "artifacts_referenced": [
+    "artifacts/evidence/native-codex/handoff-readback-01a26313-3b74-7ef1-994d-f03494ff8350.json",
+    "artifacts/runtime/native-ab-20261211-xkvtenxn/01a26313-3b74-7ef1-994d-f03494ff8350/input.json"
+  ],
+  "open_risks": [],
+  "gate_policy_binding": {
+    "relative_path": "governance/gate_policy.yaml",
+    "present": false,
+    "sha256": null
+  },
+  "framework_binding": {
+    "relative_path": "ai-governance-framework",
+    "gitlink_oid": "cd489470abc0edfec4220027a7751d7de530b141",
+    "checkout_head": "cd489470abc0edfec4220027a7751d7de530b141",
+    "adopted_commit": "cd489470abc0edfec4220027a7751d7de530b141",
+    "registration_blob": "9012d9676dd03b7b0f076040debb2f25f12b2125",
+    "lock_blob": "29cf06efe3bc0868db60d234d093948b2df33585"
+  },
+  "session_id": "01a26313-3b74-7ef1-994d-f03494ff8350",
+  "generated_at": "2026-12-11T03:09:31.682923+00:00"
+}

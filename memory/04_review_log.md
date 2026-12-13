@@ -36,3 +36,85 @@
 - Validation boundary: 54 項 Node 測試通過。Windows Chrome 與行動尺寸 WebKit 驗證 v1 備份舊資料、編輯、重開、配額及格式錯誤。模擬雲端 409 回復並保留下載未同步備份。
 - Next action: 完成 QA-01 iPhone 實機與私人站 F-04 驗收。
 - PLAN reconciliation: `not_applicable`
+
+## Promotion: Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice\memory\candidates\session_20261211T030811Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-ab-1211\chinese-writing-practice\memory\candidates\session_20261211T030946Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Preserve native handoff CWP-186A8C387F64 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261212T163644Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261212T163819Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Preserve native handoff CWP-D48B54D6B22B for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261212T165257Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261212T165353Z.json
+- Risk: low
+- Oversight: auto
+
+
+<!-- memory_record_projection:review-log:656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07`
+- Commit binding: `d9e994d39232f8c83cefa5fa020b13ad6aef03c7` (bound)
+- Record: PR #38 工程審查 APPROVED（低風險），範圍 acbd77a..d9e994d，框架固定 4b3db29f。原 BLOCKING：scripts/check_governance.py 成功執行時兩次重現覆寫 live session marker；已隔離三事件，真實契約驗證且 marker bytes 未變。原 WARNING：CI 測試不完整，已補齊；本機 17 項通過，含證據雜湊檢查。原生第 3 與第 4 代回執各自獨立驗證；歷史 10 項 missing_canonical_memory 為非阻擋警告。不宣稱普遍強制執行，尚須確認最終推送 draft head 的遠端 CI；未合併。
+- Validation boundary: PASS: artifacts/evidence/test-results/pr38-d9e994d-integration.json -> exit_code=0
+- Next action: 推送最終 draft head 並驗證遠端 CI。
+- PLAN reconciliation: `not_applicable`
+## Promotion: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261213T045822Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261213T045917Z.json
+- Risk: low
+- Oversight: auto
+
+
+<!-- memory_record_projection:review-log:398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093`
+- Commit binding: `c787f7b17ecbe3723acc2aa4904e5544787b0904` (bound)
+- Record: 核對 consumer 5eb3432、framework fe39ff48 的兩份原生 SessionStart、Stop 回執及第 5、6 代釋放證據。A 寫入每日記憶，B 在無答案的起始提示下讀回交接碼與待辦，重算候選檔 SHA-256 一致，同日記錄去重。中斷復原查詢為 UNKNOWN，未重播。驗收資料與回歸測試見 c787f7b。
+- Validation boundary: PASS: artifacts/evidence/test-results/pr38-c787f7b-native.json -> exit_code=0
+- Next action: 核對 PR #38 的遠端 CI，保留 Draft 等候獨立合併決定。
+- PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820`
+- Commit binding: `5b9b146db08b0caa29502a98b5ae6bc8e6ab1a62` (bound)
+- Record: 獨立複核 PR #38 a33e608。舊測試接受錯誤的 S2 雜湊、來源 blob 與未受信任的 Hook，釋放檢查未核對候選內容。已綁定原始檔、版本、信任快照、正式收尾與記憶回執。三次只給一般指令的接續、B 在 PREPARED 後以同 ID 恢復、兩版固定框架切換均有原生 CLI 證據。依核准僅為 PR 副本啟用記憶傳遞，首次工具前驗得第 6 代引用。9 份回執中 8 份通過，A 首次嚴格檢查失敗仍被拒絕。修正複核未見原缺口殘留。未測無人重啟或變更 Hook 定義。
+- Validation boundary: PASS: artifacts/evidence/test-results/pr38-5b9b146-review.json -> exit_code=0
+- Next action: 核對 PR #38 最新遠端 CI，保留 Draft，未核准合併。
+- PLAN reconciliation: `not_applicable`

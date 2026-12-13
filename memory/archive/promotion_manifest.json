@@ -1,0 +1,52 @@
+{
+  "promotions": [
+    {
+      "promoted_at": "2026-12-11T03:08:11.078641+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice\\memory\\candidates\\session_20261211T030811Z.json",
+      "approved_by": "governance-auto",
+      "title": "Preserve native handoff CWP-83828C7CD2B0 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication."
+    },
+    {
+      "promoted_at": "2026-12-11T03:09:46.504880+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-ab-1211\\chinese-writing-practice\\memory\\candidates\\session_20261211T030946Z.json",
+      "approved_by": "governance-auto",
+      "title": "Verify that fresh session B recovered handoff CWP-83828C7CD2B0 from memory/2026-12-11.md for already released session 01a26311-f388-73f0-b3f3-1f98712a539a."
+    },
+    {
+      "promoted_at": "2026-12-12T16:36:44.585202+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\memory\\candidates\\session_20261212T163644Z.json",
+      "approved_by": "governance-auto",
+      "title": "Preserve native handoff CWP-186A8C387F64 for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication."
+    },
+    {
+      "promoted_at": "2026-12-12T16:38:19.858892+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\memory\\candidates\\session_20261212T163819Z.json",
+      "approved_by": "governance-auto",
+      "title": "Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5."
+    },
+    {
+      "promoted_at": "2026-12-12T16:52:57.270395+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\memory\\candidates\\session_20261212T165257Z.json",
+      "approved_by": "governance-auto",
+      "title": "Preserve native handoff CWP-D48B54D6B22B for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication."
+    },
+    {
+      "promoted_at": "2026-12-12T16:53:53.783099+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\memory\\candidates\\session_20261212T165353Z.json",
+      "approved_by": "governance-auto",
+      "title": "Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e."
+    },
+    {
+      "promoted_at": "2026-12-13T04:58:22.180328+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\memory\\candidates\\session_20261213T045822Z.json",
+      "approved_by": "governance-auto",
+      "title": "Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication."
+    },
+    {
+      "promoted_at": "2026-12-13T04:59:17.976961+00:00",
+      "candidate_file": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\memory\\candidates\\session_20261213T045917Z.json",
+      "approved_by": "governance-auto",
+      "title": "Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f."
+    }
+  ]
+}

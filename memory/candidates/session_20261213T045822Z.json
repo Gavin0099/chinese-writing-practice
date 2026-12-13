@@ -1,0 +1,9 @@
+{
+  "captured_at": "2026-12-13T04:58:22.156462+00:00",
+  "task": "Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "summary": "Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.",
+  "risk": "low",
+  "oversight": "auto",
+  "source_text": "TASK_INTENT: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.\nWORK_COMPLETED: Native A handoff CWP-F3DD69B2C63A. At 5eb3432050d5 all 5 tests in tests/test_curriculum_publication.py passed. Next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.\nFILES_TOUCHED: artifacts/runtime/native-ab-fe39ff48/01a26dc3-a325-7653-9ae9-91a7b803474f/cwp-native-a-01a26dc3-a325-7653-9ae9-91a7b803474f.json, artifacts/runtime/native-ab-fe39ff48/01a26dc3-a325-7653-9ae9-91a7b803474f/cwp-native-a-01a26dc3-a325-7653-9ae9-91a7b803474f.txt, artifacts/runtime/native-ab-fe39ff48/01a26dc3-a325-7653-9ae9-91a7b803474f/input.json\nOPEN_RISKS: NONE",
+  "status": "promoted"
+}

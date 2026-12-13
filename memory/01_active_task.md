@@ -19,5 +19,7 @@
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-186A8C387F64 from memory/2026-12-13.md for already released session 01a26b1c-b0c4-7420-9ff3-98a3781111a5.
 - [x] Promoted memory: Preserve native handoff CWP-D48B54D6B22B for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-D48B54D6B22B from memory/2026-12-13.md for already released session 01a26b2b-89b1-7bc0-8fda-ec3cb3240b5e.
+- [x] Promoted memory: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- [x] Promoted memory: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
 
-- PR #38 已由 F-7 更新至 fe39ff48（c402ac6）。提交後核對遠端版本及 lock 一致，17 項回歸通過。Codex 兩個 hook 已啟用且受信任，原生 A/B 實測仍以 4b3db29f 為準。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:353613829146076fcf6361816b62d4cc54f29464430fd1daaf3784b0450a85e7 -->
+- PR #38 的 fe39ff48 原生 A/B 驗收通過。5eb3432 上兩次 Stop 均為 VALID / RELEASED，B 依指示從專案每日記憶讀回 A 的交接內容。證據見 c787f7b。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093 -->

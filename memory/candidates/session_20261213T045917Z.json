@@ -1,0 +1,9 @@
+{
+  "captured_at": "2026-12-13T04:59:17.954673+00:00",
+  "task": "Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.",
+  "summary": "Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.",
+  "risk": "low",
+  "oversight": "auto",
+  "source_text": "TASK_INTENT: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.\nWORK_COMPLETED: Read the predecessor record in memory/2026-12-13.md, recovered CWP-F3DD69B2C63A and matched its pending action, candidate SHA-256 ba97b89c3aaebf755fa5f66f17013caaa59d1444c7269e9aa20662ca14b918e2, formal release and PLAN.md authorization boundary.\nFILES_TOUCHED: artifacts/runtime/native-ab-fe39ff48/01a26dc4-6c1d-7970-a2d8-d240316a8c23/handoff-readback-01a26dc4-6c1d-7970-a2d8-d240316a8c23.json, artifacts/runtime/native-ab-fe39ff48/01a26dc4-6c1d-7970-a2d8-d240316a8c23/input.json\nOPEN_RISKS: NONE",
+  "status": "promoted"
+}

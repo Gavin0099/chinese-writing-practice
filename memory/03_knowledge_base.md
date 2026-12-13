@@ -67,3 +67,17 @@
 - Test evidence: `artifacts/evidence/test-results/pr38-4fcc822-smoke.json`，exit_code=0；涵蓋成功與失敗時的 live runtime 保留。
 - Daily record: `memory/2026-12-13.md`（memory_record，commit `4fcc8228ea322649b2b6c0b575be14e330e8c7f2`）。
 
+## Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Captured: 2026-12-13T04:58:22.156462+00:00
+- Approved by: governance-auto
+- Risk: low
+- Oversight: auto
+- Summary: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+
+## Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
+- Captured: 2026-12-13T04:59:17.954673+00:00
+- Approved by: governance-auto
+- Risk: low
+- Oversight: auto
+- Summary: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
+

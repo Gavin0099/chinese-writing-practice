@@ -84,3 +84,26 @@
 - Validation boundary: PASS: artifacts/evidence/test-results/pr38-d9e994d-integration.json -> exit_code=0
 - Next action: 推送最終 draft head 並驗證遠端 CI。
 - PLAN reconciliation: `not_applicable`
+## Promotion: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261213T045822Z.json
+- Risk: low
+- Oversight: auto
+
+## Promotion: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
+- Approved by: governance-auto
+- Candidate: C:\Users\reiko\.codex\worktrees\cwp-f7-e63db109\chinese-writing-practice\memory\candidates\session_20261213T045917Z.json
+- Risk: low
+- Oversight: auto
+
+
+<!-- memory_record_projection:review-log:398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093`
+- Commit binding: `c787f7b17ecbe3723acc2aa4904e5544787b0904` (bound)
+- Record: 核對 consumer 5eb3432、framework fe39ff48 的兩份原生 SessionStart、Stop 回執及第 5、6 代釋放證據。A 寫入每日記憶，B 在無答案的起始提示下讀回交接碼與待辦，重算候選檔 SHA-256 一致，同日記錄去重。中斷復原查詢為 UNKNOWN，未重播。驗收資料與回歸測試見 c787f7b。
+- Validation boundary: PASS: artifacts/evidence/test-results/pr38-c787f7b-native.json -> exit_code=0
+- Next action: 核對 PR #38 的遠端 CI，保留 Draft 等候獨立合併決定。
+- PLAN reconciliation: `not_applicable`

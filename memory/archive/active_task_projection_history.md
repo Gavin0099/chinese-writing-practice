@@ -54,3 +54,5 @@ projection superseded them. History only; not current state.
 - 獨立工作目錄 4b3db29f 原生 A/B 收尾與交接讀回驗證已記錄；PR #38 維持 Draft，等待 CI。 <!-- memory_record_projection:active-task-summary:14cd842f13666b24fa7ebbabaa883b11a9e451c62e8c114fdd7142e2abee1748 -->
 
 - PR #38 工程審查 APPROVED，隔離與 CI 補測本機通過；最終 draft head 遠端 CI 待驗，未合併。 <!-- memory_record_projection:active-task-summary:656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07 -->
+
+- PR #38 已由 F-7 更新至 fe39ff48（c402ac6）。提交後核對遠端版本及 lock 一致，17 項回歸通過。Codex 兩個 hook 已啟用且受信任，原生 A/B 實測仍以 4b3db29f 為準。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:353613829146076fcf6361816b62d4cc54f29464430fd1daaf3784b0450a85e7 -->

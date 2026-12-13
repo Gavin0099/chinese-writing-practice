@@ -88,3 +88,10 @@
 - Fix commit: cd8028d87ce8be7833c629372f83c402b934083d
 - Test evidence: tests/test_native_adoption.py 的合成負例及 artifacts/evidence/native-codex/2026-12-13-nlc/summary.json，A 第 1 代拒絕，A 第 2 代與 B 復原後第 1 代通過。
 - Daily record: memory/2026-12-13.md (memory_record, commit cd8028d87ce8be7833c629372f83c402b934083d)
+
+## CANDIDATE / UNREVIEWED: 接續摘要與原生釋放狀態可能誤判通過
+- Root cause: 摘要只比格式和自述旗標，沒有從指定 Git 物件重算 S2 或核對個別 Hook 信任。釋放檢查未比對候選與正式收尾內容。
+- Fix: 由固定 Git 物件重算結果，逐份核對啟動與信任紀錄，檢查候選內容、框架、政策、身分、正式收尾與記憶回執。專案記憶傳遞另需在該副本確認。
+- Fix commit: 5b9b146db08b0caa29502a98b5ae6bc8e6ab1a62
+- Test evidence: artifacts/evidence/test-results/pr38-5b9b146-review.json，25 項通過，含不一致的雜湊、來源與信任負例。實際回執 8 份通過，A 第 1 代仍拒絕，見 artifacts/evidence/native-codex/2026-12-13-nlc/review.json。
+- Daily record: memory/2026-12-13.md (memory_record, commit 5b9b146db08b0caa29502a98b5ae6bc8e6ab1a62)

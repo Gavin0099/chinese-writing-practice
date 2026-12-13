@@ -58,3 +58,5 @@ projection superseded them. History only; not current state.
 - PR #38 已由 F-7 更新至 fe39ff48（c402ac6）。提交後核對遠端版本及 lock 一致，17 項回歸通過。Codex 兩個 hook 已啟用且受信任，原生 A/B 實測仍以 4b3db29f 為準。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:353613829146076fcf6361816b62d4cc54f29464430fd1daaf3784b0450a85e7 -->
 
 - PR #38 的 fe39ff48 原生 A/B 驗收通過。5eb3432 上兩次 Stop 均為 VALID / RELEASED，B 依指示從專案每日記憶讀回 A 的交接內容。證據見 c787f7b。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093 -->
+
+- PR #38 NLC cd8028d 通過兩份隔離副本的無提示接續與同 ID 復原驗收，證據見 artifacts/evidence/native-codex/2026-12-13-nlc。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:8cd5ab2b491779ec2335fdf5e9e09953ffa69a0b7f3d86fd4a756bf49ac93ee6 -->

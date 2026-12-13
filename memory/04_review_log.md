@@ -107,3 +107,14 @@
 - Validation boundary: PASS: artifacts/evidence/test-results/pr38-c787f7b-native.json -> exit_code=0
 - Next action: 核對 PR #38 的遠端 CI，保留 Draft 等候獨立合併決定。
 - PLAN reconciliation: `not_applicable`
+
+<!-- memory_record_projection:review-log:0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820`
+- Commit binding: `5b9b146db08b0caa29502a98b5ae6bc8e6ab1a62` (bound)
+- Record: 獨立複核 PR #38 a33e608。舊測試接受錯誤的 S2 雜湊、來源 blob 與未受信任的 Hook，釋放檢查未核對候選內容。已綁定原始檔、版本、信任快照、正式收尾與記憶回執。三次只給一般指令的接續、B 在 PREPARED 後以同 ID 恢復、兩版固定框架切換均有原生 CLI 證據。依核准僅為 PR 副本啟用記憶傳遞，首次工具前驗得第 6 代引用。9 份回執中 8 份通過，A 首次嚴格檢查失敗仍被拒絕。修正複核未見原缺口殘留。未測無人重啟或變更 Hook 定義。
+- Validation boundary: PASS: artifacts/evidence/test-results/pr38-5b9b146-review.json -> exit_code=0
+- Next action: 核對 PR #38 最新遠端 CI，保留 Draft，未核准合併。
+- PLAN reconciliation: `not_applicable`

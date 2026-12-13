@@ -1,6 +1,8 @@
 """Read-only, fail-closed check of one native R2 release in this checkout."""
 
 import argparse
+import subprocess
+import os
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -14,6 +16,16 @@ RECEIPT = re.compile(r"[0-9]{8}T[0-9]{12}Z_r2_[0-9a-f]{32}\Z")
 
 class HookOutcomeError(ValueError):
     """A release exists, but its native gate did not pass."""
+
+
+def _git(root, *args):
+    # Verify the recorded release tree even after this checkout advances.
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env["GIT_NO_LAZY_FETCH"] = "1"
+    result = subprocess.run(["git", "--no-replace-objects", *args], cwd=root, env=env, capture_output=True)
+    if result.returncode:
+        raise ValueError("recorded Git evidence unavailable")
+    return result.stdout
 
 
 def check(root, session, generation):
@@ -61,7 +73,35 @@ def check(root, session, generation):
         and path(candidate_path).suffix == ".json"
     )
     digest(candidate_path, candidate["sha256"])
-    require(load(candidate_path).get("session_id") == session)
+    prepared = load(candidate_path)
+    require(prepared.get("session_id") == session)
+    for key in ("task_intent", "work_summary"):
+        require(isinstance(prepared.get(key), str) and bool(prepared[key].strip()))
+    for key in ("tools_used", "artifacts_referenced", "open_risks"):
+        require(isinstance(prepared.get(key), list) and all(isinstance(v, str) for v in prepared[key]))
+    framework = prepared.get("framework_binding")
+    oid = re.compile(r"[0-9a-f]{40}\Z")
+    require(isinstance(framework, dict) and framework.get("relative_path") == "ai-governance-framework")
+    require(
+        all(
+            isinstance(framework.get(k), str) and oid.fullmatch(framework[k])
+            for k in ("gitlink_oid", "checkout_head", "adopted_commit", "registration_blob", "lock_blob")
+        )
+    )
+    require(framework["gitlink_oid"] == framework["checkout_head"] == framework["adopted_commit"])
+    policy = prepared.get("gate_policy_binding")
+    require(isinstance(policy, dict) and policy.get("relative_path") == "governance/gate_policy.yaml")
+    require(
+        type(policy.get("present")) is bool
+        and (
+            (
+                policy["present"]
+                and isinstance(policy.get("sha256"), str)
+                and SHA.fullmatch(policy["sha256"])
+            )
+            or (not policy["present"] and policy.get("sha256") is None)
+        )
+    )
     envelope = load(f"{base}/sessions/{session}/session-envelope.json")
     require(
         envelope.get("schema_version") == "1.1"
@@ -71,6 +111,10 @@ def check(root, session, generation):
     require(
         isinstance(envelope.get("repo_binding"), dict)
         and envelope["repo_binding"].get("consumer_root") == str(root)
+        and envelope["repo_binding"].get("source") == "codex_session_start"
+        and envelope.get("closeout_path") == "artifacts/session-closeout.txt"
+        and isinstance(envelope.get("repo_head_before"), str)
+        and oid.fullmatch(envelope["repo_head_before"])
     )
     rid = release.get("receipt_identity")
     require(isinstance(rid, str) and RECEIPT.fullmatch(rid))
@@ -100,10 +144,35 @@ def check(root, session, generation):
     )
     require(
         receipt.get("schema_version") == "1.5"
+        and receipt.get("agent_id") == "codex"
+        and receipt.get("entrypoint") == "governance_tools.session_closeout_entry"
         and receipt.get("trigger_mode") == "native_hook"
         and type(receipt.get("exit_code")) is int
         and receipt["exit_code"] == 0
     )
+    head = receipt.get("linked_head_commit")
+    require(isinstance(head, str) and oid.fullmatch(head))
+    # Normal work can add commits between SessionStart and Stop.
+    _git(root, "merge-base", "--is-ancestor", envelope["repo_head_before"], head)
+    for file, field in (
+        ("ai-governance-framework", "gitlink_oid"),
+        (".gitmodules", "registration_blob"),
+        ("governance/framework.lock.json", "lock_blob"),
+    ):
+        require(_git(root, "rev-parse", "--verify", f"{head}:{file}").decode().strip() == framework[field])
+    lock = json.loads(_git(root, "cat-file", "blob", framework["lock_blob"]))
+    require(isinstance(lock, dict) and lock.get("adopted_commit") == framework["adopted_commit"])
+    policy_entry = _git(root, "ls-tree", head, "--", policy["relative_path"])
+    require(bool(policy_entry) == policy["present"])
+    if policy_entry:
+        raw = _git(root, "cat-file", "blob", head + ":" + policy["relative_path"])
+        require(
+            policy["sha256"]
+            in {
+                hashlib.sha256(b).hexdigest()
+                for b in (raw, raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+            }
+        )
     outcome = receipt.get("hook_outcome")
     require(isinstance(outcome, dict))
     if (
@@ -112,19 +181,49 @@ def check(root, session, generation):
         or outcome.get("errors") != []
     ):
         raise HookOutcomeError("native hook gate failed or lacks a successful outcome")
+    require(receipt.get("memory_completion_claim_allowed") is True)
+    require(receipt.get("memory_authority_guard_ran") is True)
+    if receipt.get("memory_write_required") is True:
+        require(receipt.get("daily_memory_state_status") == "satisfied")
+    require(
+        receipt.get("memory_eligibility_evaluated") is True
+        and receipt.get("memory_workflow_dispatch_ran") is True
+        and receipt.get("memory_workflow_blocker_codes") == []
+    )
+    if receipt.get("daily_memory_state_status") == "satisfied":
+        require(
+            receipt.get("memory_write_claim_verified") is True
+            and isinstance(receipt.get("daily_memory_record_identity"), str)
+            and SHA.fullmatch(receipt["daily_memory_record_identity"])
+        )
     completion = load(f"{base}/closeout-completions/{session}.json")
     require(
         completion.get("session_id") == session
         and isinstance(completion.get("required_artifacts"), list)
         and bool(completion["required_artifacts"])
     )
-    for name in completion["required_artifacts"]:
-        require(path(name).is_file())
+    required = {path(name) for name in completion["required_artifacts"]}
+    expected = {
+        path(f"{base}/{kind}/{session}.json")
+        for kind in ("candidates", "curated", "summaries", "closeouts", "verdicts", "traces")
+    }
+    expected.update(
+        {
+            path("artifacts/governance/runtime_phase_summary.json"),
+            path(f"artifacts/session/claim-enforcement/{session}/claim-enforcement-check.json"),
+        }
+    )
+    require(expected <= required and all(p.is_file() for p in required))
     canonical_path = f"{base}/closeouts/{session}.json"
-    require(path(canonical_path) in [path(name) for name in completion["required_artifacts"]])
     digest(canonical_path, completion.get("canonical_closeout_sha256"))
     canonical = load(canonical_path)
     require(canonical.get("session_id") == session and canonical.get("closeout_status") == "valid")
+    require(all(canonical.get(k) == prepared[k] for k in ("task_intent", "work_summary", "open_risks")))
+    evidence = canonical.get("evidence_summary")
+    require(
+        isinstance(evidence, dict)
+        and all(evidence.get(k) == prepared[k] for k in ("tools_used", "artifacts_referenced"))
+    )
 
 
 def main():

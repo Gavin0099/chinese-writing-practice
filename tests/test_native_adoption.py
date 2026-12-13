@@ -1,11 +1,15 @@
 """Check tracked historical evidence for consistency, not native runtime behavior."""
+from datetime import datetime
 import hashlib
+import re
+import subprocess
 import json
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+NLC = ROOT / "artifacts/evidence/native-codex/2026-12-13-nlc"
 
 
 @pytest.fixture(params=[
@@ -94,7 +98,7 @@ def test_blind_readback_matches_tracked_observations(baseline):
     assert readback["checked_plan"] == "PLAN.md"
 
 
-def test_native_release_fails_closed(tmp_path):
+def test_native_release_fails_closed(tmp_path, monkeypatch):
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
@@ -113,7 +117,33 @@ def test_native_release_fails_closed(tmp_path):
         return hashlib.sha256(p.read_bytes()).hexdigest()
 
     candidate_path = f"{base}/closeout_candidates/{sid}/one.json"
-    candidate = {"relative_path": candidate_path, "sha256": write(candidate_path, {"session_id": sid})}
+    # Use genuine historical Git objects, but keep generated receipts outside the repo.
+    oid = "83327bb71df480727605d2c83b3a1599a0fb3d8d"
+    real_git = module._git
+    monkeypatch.setattr(module, "_git", lambda root, *args: real_git(ROOT, *args))
+    prepared = {
+        "session_id": sid,
+        "task_intent": "intent",
+        "work_summary": "summary",
+        "tools_used": ["tool"],
+        "artifacts_referenced": [],
+        "open_risks": [],
+        "framework_binding": {"relative_path": "ai-governance-framework"},
+        "gate_policy_binding": {
+            "relative_path": "governance/gate_policy.yaml",
+            "present": False,
+            "sha256": None,
+        },
+    }
+    fw_binding = prepared["framework_binding"]
+    for file, field in (
+        ("ai-governance-framework", "gitlink_oid"),
+        (".gitmodules", "registration_blob"),
+        ("governance/framework.lock.json", "lock_blob"),
+    ):
+        fw_binding[field] = git_object("rev-parse", f"{oid}:{file}").decode().strip()
+    fw_binding["checkout_head"] = fw_binding["adopted_commit"] = fw_binding["gitlink_oid"]
+    candidate = {"relative_path": candidate_path, "sha256": write(candidate_path, prepared)}
     binding = {
         "schema_version": "1.0",
         "consumer_root": str(tmp_path),
@@ -129,22 +159,48 @@ def test_native_release_fails_closed(tmp_path):
             "schema_version": "1.1",
             "session_id": sid,
             "provider": "codex",
-            "repo_binding": {"consumer_root": str(tmp_path)},
+            "repo_binding": {"consumer_root": str(tmp_path), "source": "codex_session_start"},
+            "repo_head_before": oid,
+            "closeout_path": "artifacts/session-closeout.txt",
         },
     )
     canonical_path = f"{base}/closeouts/{sid}.json"
-    canonical_sha = write(canonical_path, {"session_id": sid, "closeout_status": "valid"})
+    canonical_sha = write(
+        canonical_path,
+        {
+            "session_id": sid,
+            "closeout_status": "valid",
+            "task_intent": "intent",
+            "work_summary": "summary",
+            "open_risks": [],
+            "evidence_summary": {"tools_used": ["tool"], "artifacts_referenced": []},
+        },
+    )
+    required = [
+        f"{base}/{kind}/{sid}.json"
+        for kind in ("candidates", "curated", "summaries", "closeouts", "verdicts", "traces")
+    ]
+    required += [
+        "artifacts/governance/runtime_phase_summary.json",
+        f"artifacts/session/claim-enforcement/{sid}/claim-enforcement-check.json",
+    ]
+    for name in required:
+        if name != canonical_path:
+            write(name, {})
     write(
         f"{base}/closeout-completions/{sid}.json",
         {
             "session_id": sid,
-            "required_artifacts": [canonical_path],
+            "required_artifacts": required,
             "canonical_closeout_sha256": canonical_sha,
         },
     )
     receipt_path = f"{base}/closeout-receipts/closeout_receipt_{rid}.json"
     receipt = {
         "schema_version": "1.5",
+        "agent_id": "codex",
+        "entrypoint": "governance_tools.session_closeout_entry",
+        "linked_head_commit": oid,
         "session_id": sid,
         "r2_binding": binding,
         "checksum_of_cleaned_path": "a" * 64,
@@ -152,12 +208,84 @@ def test_native_release_fails_closed(tmp_path):
         "trigger_mode": "native_hook",
         "exit_code": 0,
         "hook_outcome": {"ok": True, "gate_blocked": False, "errors": []},
+        "memory_completion_claim_allowed": True,
+        "memory_authority_guard_ran": True,
+        "memory_eligibility_evaluated": True,
+        "memory_workflow_dispatch_ran": True,
+        "memory_workflow_blocker_codes": [],
+        "memory_write_required": True,
+        "daily_memory_state_status": "satisfied",
+        "daily_memory_record_identity": "c" * 64,
+        "memory_write_claim_verified": True,
     }
     release_path = f"{base}/shared-closeout/releases/{generation}.json"
     release = {**binding, "state": "RELEASED", "receipt_sha256": write(receipt_path, receipt)}
     write(release_path, release)
     module.check(tmp_path, sid, generation)
 
+    # Rebind each modified object so failures test semantics, not stale hashes.
+    def sync():
+        candidate["sha256"] = write(candidate_path, prepared)
+        release["receipt_sha256"] = write(receipt_path, receipt)
+        write(release_path, release)
+
+    for key, value in (
+        ("memory_completion_claim_allowed", False),
+        ("memory_write_claim_verified", False),
+        ("memory_authority_guard_ran", False),
+        ("daily_memory_state_status", "missing"),
+    ):
+        good = receipt[key]
+        receipt[key] = value
+        sync()
+        with pytest.raises(ValueError):
+            module.check(tmp_path, sid, generation)
+        receipt[key] = good
+
+    old_blob = fw_binding["lock_blob"]
+    fw_binding["lock_blob"] = "0" * 40
+    sync()
+    with pytest.raises(ValueError):
+        module.check(tmp_path, sid, generation)
+    fw_binding["lock_blob"] = old_blob
+    framework = prepared.pop("framework_binding")
+    sync()
+    with pytest.raises(ValueError):
+        module.check(tmp_path, sid, generation)
+    prepared["framework_binding"] = framework
+    prepared["task_intent"] = "different"
+    sync()
+    with pytest.raises(ValueError):
+        module.check(tmp_path, sid, generation)
+    prepared["task_intent"] = "intent"
+    receipt["linked_head_commit"] = "c" * 40
+    sync()
+    with pytest.raises(ValueError):
+        module.check(tmp_path, sid, generation)
+    receipt["linked_head_commit"] = oid
+    receipt.update(memory_completion_claim_allowed=True, memory_eligibility_evaluated=False)
+    sync()
+    with pytest.raises(ValueError):
+        module.check(tmp_path, sid, generation)
+    receipt["memory_eligibility_evaluated"] = True
+    completion_path = f"{base}/closeout-completions/{sid}.json"
+    write(
+        completion_path,
+        {
+            "session_id": sid,
+            "required_artifacts": [canonical_path],
+            "canonical_closeout_sha256": canonical_sha,
+        },
+    )
+    sync()
+    with pytest.raises(ValueError):
+        module.check(tmp_path, sid, generation)
+    write(
+        completion_path,
+        {"session_id": sid, "required_artifacts": required, "canonical_closeout_sha256": canonical_sha},
+    )
+
+    module.check(tmp_path, sid, generation)
     receipt["hook_outcome"]["gate_blocked"] = True
     release["receipt_sha256"] = write(receipt_path, receipt)
     write(release_path, release)
@@ -185,7 +313,7 @@ def test_native_release_fails_closed(tmp_path):
 
 def test_native_continuity_evidence():
     """Recompute what the redacted snapshots prove. CI does not run Codex."""
-    evidence = ROOT / "artifacts/evidence/native-codex/2026-12-13-nlc"
+    evidence = NLC
     report = read_json(evidence / "summary.json")
     assert report["consumer"] == "83327bb71df480727605d2c83b3a1599a0fb3d8d"
     assert report["framework"] == "fe39ff48f43ba53a2a9cd6a38f433683df3217a7"
@@ -216,7 +344,7 @@ def test_native_continuity_evidence():
         assert paths == [[f'artifacts/runtime/closeouts/{run["session"]}.json']]
         assert run["marker_observed"] in payload["task_intent"]
         assert run["source"] in payload["task_intent"]
-        assert len(bytes.fromhex(run["hash_observed"])) == 32
+        verify_observed_hash(report["consumer"], run)
         assert run["hash_observed"] not in run["before_first_command"]
         assert run["prompt_sha256"] == prompt_hash
         assert run["marker_or_answer_at_start"] is False
@@ -250,3 +378,117 @@ def test_native_continuity_evidence():
     assert all(h["enabled"] and h["trust_status"] == "trusted" for h in trust["B"]["hooks"])
     branches = trust["B"]["branches"]
     assert branches[0] != branches[1] and branches[0] == branches[2] == branches[3]
+
+
+def git_object(*args):
+    """Use the full history fetched by governance-drift.yml, never today's working bytes."""
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def verify_observed_hash(commit, run):
+    sources = {
+        "seed": "tests/test_native_adoption.py",
+        "qualified": "tests/test_curriculum_publication.py",
+        "interrupted": "tests/test_governance_smoke.py",
+    }
+    source = sources[run["case"]]
+    assert run["source"] == source
+    ref = f"{commit}:{source}"
+    assert git_object("rev-parse", "--verify", ref).decode().strip() == run["source_git_blob"]
+    lf = git_object("cat-file", "blob", ref)
+    assert b"\r" not in lf
+    assert hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest() == run["hash_observed"]
+
+
+def trusted_hooks(hooks):
+    assert len(hooks) == 2 and {h["event"] for h in hooks} == {"SessionStart", "Stop"}
+    for h in hooks:
+        assert h["enabled"] is True and h["trust_status"] == "trusted"
+        assert h["state"] == "installed_trusted"
+        assert re.fullmatch(r"sha256:[a-f0-9]{64}", h["current_hash"])
+    return {h["event"]: {k: v for k, v in h.items() if k != "event"} for h in hooks}
+
+
+def test_native_review_counterexamples():
+    report = read_json(NLC / "summary.json")
+    run = report["runs"][1]
+    for edit in ({"source_git_blob": "0" * 40}, {"hash_observed": "0" * 64}):
+        with pytest.raises(AssertionError):
+            verify_observed_hash(report["consumer"], {**run, **edit})
+    hooks = report["trust"]["B"]["hooks"]
+    with pytest.raises(AssertionError):
+        trusted_hooks([{**hooks[0], "state": "installed_untrusted"}, hooks[1]])
+
+
+def test_reviewed_startup_and_recovery_order():
+    # The raw conversation remains private. Check only the recorded observations.
+    review = read_json(NLC / "review.json")
+    report = read_json(NLC / "summary.json")
+    for run in report["runs"]:
+        obs = review["continuity"][run["case"]]
+        assert obs["observer"] == run["observer"]
+        assert obs["unique_user_prompts"] == obs["inventory_count"] == 1
+        assert (
+            0
+            <= obs["delivery_event"]
+            < obs["first_tool"]
+            < obs["first_marker_result"]
+            < obs["answer_event"]
+        )
+        assert obs["shell_commands"] == run["commands"]
+    crash = review["interruption"]
+    assert crash["native_turns"] == 2 and crash["resume_uses_original_id"] is True
+    assert crash["end"] == report["runs"][2]["interruption"]["end"]
+    closed = read_json(NLC / "interrupted.json")["closed_at"]
+    assert (
+        datetime.fromisoformat(crash["end"])
+        < datetime.fromisoformat(crash["resume"])
+        < datetime.fromisoformat(closed)
+    )
+    assert crash["status_after"] == "valid"
+
+
+def test_per_checkout_trust_and_upgrade():
+    review = read_json(NLC / "review.json")
+    report = read_json(NLC / "summary.json")
+    for label, phases in (
+        ("A", ["trusted-1", "final"]),
+        ("B", ["trusted-1", "branch", "returned", "final"]),
+    ):
+        series = review["trust"][label]
+        prior = report["trust"][label]
+        assert [s["phase"] for s in series] == prior["checks"] == phases
+        assert [s["readback"]["branch"] for s in series] == prior["branches"]
+        for sample in series:
+            readback = sample["readback"]
+            assert readback["head"] == report["consumer"] and readback["state"] == "installed_trusted"
+            assert trusted_hooks(readback["hooks"]) == trusted_hooks(prior["hooks"])
+            raw = json.dumps(readback, indent=2).replace("\n", "\r\n").encode()
+            assert hashlib.sha256(raw).hexdigest() == sample["sha256"]
+
+    old, new = review["upgrade-results"]
+    assert old["consumer"] == "b1cad9d70c5af6c4441851cb455abed91a719375"
+    assert new["consumer"] == "c402ac60ee6bf66ab18bd4e76a0f03afde26ca70"
+    assert old["session"] != new["session"] and old["framework"] != new["framework"]
+    assert new["framework"] == report["framework"]
+    assert git_object("rev-parse", new["consumer"] + "^").decode().strip() == old["consumer"]
+    for sample in (old, new):
+        commit = sample["consumer"]
+        assert sample["session_head"] == commit and sample["exit"] == 0
+        assert (
+            git_object("rev-parse", commit + ":ai-governance-framework").decode().strip()
+            == sample["framework"]
+        )
+        blob = git_object("rev-parse", commit + ":.codex/hooks.json").decode().strip()
+        assert blob == sample["hook_blob"] == report["hook_blob"]
+        assert sample["hooks"] == trusted_hooks(report["trust"]["B"]["hooks"])
+        assert sample["delivery_seen"] is True
+        assert sample["source_sha256"] == report["runs"][2]["canonical_sha256"]
+    main = review["pr-observed"]
+    assert main["before_head"] == review["reviewed_head"] == "a33e608b0bf857f8af8794cf6057640dd178fead"
+    assert main["no_commands"] is True and main["framework"] == report["framework"]
+    assert (
+        main["verified_session"]
+        == read_json(NLC.parent / "2026-12-13-fe39ff48/summary.json")["sessions"]["B"]["session_id"]
+    )
+    assert main["source_sha256"] == "f600d1bcf47b15ff58e0d85f71bc3f11a94db10a5521bc30f336bb5bdbf23fd0"

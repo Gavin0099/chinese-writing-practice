@@ -1,0 +1,285 @@
+{
+  "reviewed_head": "a33e608b0bf857f8af8794cf6057640dd178fead",
+  "continuity": {
+    "seed": {
+      "observer": "01a26de6-aec1-7bc3-a1d9-20faa1ef5aae",
+      "unique_user_prompts": 1,
+      "delivery_event": 11,
+      "first_tool": 18,
+      "first_marker_result": 30,
+      "answer_event": 47,
+      "inventory_count": 1,
+      "shell_commands": 10
+    },
+    "qualified": {
+      "observer": "01a26de8-e7ab-7ff0-95f4-9b9e8e6797ee",
+      "unique_user_prompts": 1,
+      "delivery_event": 11,
+      "first_tool": 18,
+      "first_marker_result": 26,
+      "answer_event": 44,
+      "inventory_count": 1,
+      "shell_commands": 5
+    },
+    "interrupted": {
+      "observer": "01a26de9-5a58-7e02-8196-27804adc6913",
+      "unique_user_prompts": 1,
+      "delivery_event": 11,
+      "first_tool": 16,
+      "first_marker_result": 26,
+      "answer_event": 43,
+      "inventory_count": 1,
+      "shell_commands": 10
+    }
+  },
+  "trust": {
+    "A": [
+      {
+        "phase": "trusted-1",
+        "sha256": "c14682a9915e5f0290420efb1d0e23970e5fc7af106261fd170274ca26559d15",
+        "readback": {
+          "branch": "codex/governance-runtime-20261211",
+          "head": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+          "state": "installed_trusted",
+          "hooks": [
+            {
+              "event": "Stop",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+            },
+            {
+              "event": "SessionStart",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+            }
+          ]
+        }
+      },
+      {
+        "phase": "final",
+        "sha256": "c14682a9915e5f0290420efb1d0e23970e5fc7af106261fd170274ca26559d15",
+        "readback": {
+          "branch": "codex/governance-runtime-20261211",
+          "head": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+          "state": "installed_trusted",
+          "hooks": [
+            {
+              "event": "Stop",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+            },
+            {
+              "event": "SessionStart",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+            }
+          ]
+        }
+      }
+    ],
+    "B": [
+      {
+        "phase": "trusted-1",
+        "sha256": "c14682a9915e5f0290420efb1d0e23970e5fc7af106261fd170274ca26559d15",
+        "readback": {
+          "branch": "codex/governance-runtime-20261211",
+          "head": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+          "state": "installed_trusted",
+          "hooks": [
+            {
+              "event": "Stop",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+            },
+            {
+              "event": "SessionStart",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+            }
+          ]
+        }
+      },
+      {
+        "phase": "branch",
+        "sha256": "aeaeea33d4bae5f112e7b0f62606c77b61f934be51283362fd40313727ada0b1",
+        "readback": {
+          "branch": "codex/nlc-b-disposable",
+          "head": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+          "state": "installed_trusted",
+          "hooks": [
+            {
+              "event": "Stop",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+            },
+            {
+              "event": "SessionStart",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+            }
+          ]
+        }
+      },
+      {
+        "phase": "returned",
+        "sha256": "c14682a9915e5f0290420efb1d0e23970e5fc7af106261fd170274ca26559d15",
+        "readback": {
+          "branch": "codex/governance-runtime-20261211",
+          "head": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+          "state": "installed_trusted",
+          "hooks": [
+            {
+              "event": "Stop",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+            },
+            {
+              "event": "SessionStart",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+            }
+          ]
+        }
+      },
+      {
+        "phase": "final",
+        "sha256": "c14682a9915e5f0290420efb1d0e23970e5fc7af106261fd170274ca26559d15",
+        "readback": {
+          "branch": "codex/governance-runtime-20261211",
+          "head": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+          "state": "installed_trusted",
+          "hooks": [
+            {
+              "event": "Stop",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+            },
+            {
+              "event": "SessionStart",
+              "state": "installed_trusted",
+              "enabled": true,
+              "trust_status": "trusted",
+              "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "interruption": {
+    "end": "2026-12-13T13:37:33.886141+08:00",
+    "resume": "2026-12-13T13:38:05.212390+08:00",
+    "status_after": "valid",
+    "native_turns": 2,
+    "resume_uses_original_id": true
+  },
+  "upgrade-results": [
+    {
+      "consumer": "b1cad9d70c5af6c4441851cb455abed91a719375",
+      "framework": "4b3db29f45b22d969a411e017a12af7fe7e9dcd4",
+      "session": "01a26df6-2996-7a32-b178-82c7b5725f89",
+      "hooks": {
+        "Stop": {
+          "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe",
+          "enabled": true,
+          "trust_status": "trusted",
+          "state": "installed_trusted"
+        },
+        "SessionStart": {
+          "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b",
+          "enabled": true,
+          "trust_status": "trusted",
+          "state": "installed_trusted"
+        }
+      },
+      "session_envelope_hash": "184028f447d4a06363ddd2bb304c40eee56bf2c0375a3083ca2daa9cb430d0e7",
+      "session_head": "b1cad9d70c5af6c4441851cb455abed91a719375",
+      "exit": 0,
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 26073,
+        "cached_input_tokens": 12032,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7,
+        "reasoning_output_tokens": 0
+      },
+      "delivery_seen": true,
+      "hook_blob": "71ef9eebc712af5d12f89678c96b8f2b79fd44d3",
+      "source_sha256": "313f82b0e04eab5e6929443966874d5d050e9e3a681a3a4a794df38eadc635b6"
+    },
+    {
+      "consumer": "c402ac60ee6bf66ab18bd4e76a0f03afde26ca70",
+      "framework": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7",
+      "session": "01a26df6-589d-7e80-9a4b-7291e5e2f840",
+      "hooks": {
+        "Stop": {
+          "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe",
+          "enabled": true,
+          "trust_status": "trusted",
+          "state": "installed_trusted"
+        },
+        "SessionStart": {
+          "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b",
+          "enabled": true,
+          "trust_status": "trusted",
+          "state": "installed_trusted"
+        }
+      },
+      "session_envelope_hash": "9b0a7cf5a825e092e7913f1880f82d9c4722aab0c503bcb5fae9fe5585b714a3",
+      "session_head": "c402ac60ee6bf66ab18bd4e76a0f03afde26ca70",
+      "exit": 0,
+      "model": "gpt-6.1-terra",
+      "effort": "medium",
+      "usage": {
+        "input_tokens": 26073,
+        "cached_input_tokens": 12032,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7,
+        "reasoning_output_tokens": 0
+      },
+      "delivery_seen": true,
+      "hook_blob": "71ef9eebc712af5d12f89678c96b8f2b79fd44d3",
+      "source_sha256": "313f82b0e04eab5e6929443966874d5d050e9e3a681a3a4a794df38eadc635b6"
+    }
+  ],
+  "pr-observed": {
+    "session": "01a26df7-3a69-73c3-838e-e35a7cbd0513",
+    "before_head": "a33e608b0bf857f8af8794cf6057640dd178fead",
+    "framework": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7",
+    "source_sha256": "f600d1bcf47b15ff58e0d85f71bc3f11a94db10a5521bc30f336bb5bdbf23fd0",
+    "verified_session": "01a26dc4-6c1d-7970-a2d8-d240316a8c23",
+    "no_commands": true,
+    "model": "gpt-6.1-terra",
+    "effort": "medium",
+    "usage": {
+      "input_tokens": 25973,
+      "cached_input_tokens": 12032,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 7,
+      "reasoning_output_tokens": 0
+    }
+  }
+}

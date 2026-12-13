@@ -81,3 +81,11 @@ $prepare | python -X utf8 -B - 'artifacts/runtime/my-closeout-input.json'
 收到 `PREPARED` 後結束該原生回合，由 Stop 接手。後續工作階段可檢查 `artifacts/runtime/closeout-receipts/` 裡相符的回執及 `artifacts/runtime/shared-closeout/releases/` 裡相符的 generation。驗收時核對 `trigger_mode=native_hook`、退出碼 0、正式收尾 `valid`、`hook_outcome.ok=true`、`gate_blocked=false`、記憶寫入結果與所有權 `RELEASED`。
 
 若回執缺失，可從框架目錄用 `python -B -m governance_tools.closeout_status --consumer-root <專案絕對路徑> --session-id <本次原生ID>` 查閱狀態。遇到 `EARLY_HOLD_UNKNOWN` 時保留證據，依[官方復原條件](../ai-governance-framework/docs/governance/shared-closeout-ownership.md)處理。
+
+### PR #38 複核補充
+
+每個副本都有自己的 Hook 信任與記憶傳遞設定。先在該副本的框架目錄執行 `python -B -m governance_tools.adoption_doctor --repo .. --framework-root . --hooks --json`。檢查 `hook_diagnostics.memory_delivery_enabled` 及來源是否包含 Codex；另用原生 hooks/list 驗證 SessionStart、Stop 的信任狀態。靜態診斷出現 UNKNOWN 時，對照實際 SessionStart 身分、第一個工具前的投遞內容、正式收尾及釋放回執，不能單靠是否安裝下結論。
+
+`scripts/check_native_release.py` 是本專案針對記憶驗收的唯讀查核。它需要本機保留該次的 Git 歷史及原始 runtime 檔案。可在同一工作階段新增提交，啟動 HEAD 必須是收尾提交本身或其祖先。工具比對收尾提交的 gitlink、註冊檔、lock 與政策，以及同一 session 的候選、正式收尾和記憶結果。缺檔、證據不符或 Gate 被擋時，不應重跑已消費的收尾來重造證據。若需要後續驗收，建立新的獨立測試工作階段。
+
+[獨立複核](../artifacts/evidence/native-codex/2026-12-13-nlc/README.md)確認本機三個指定副本的狀態。跨版本結果只涵蓋 Hook 定義相同的兩個版本。更換路徑、變更 Hook 定義或使用新的原生環境時，仍須遵循平台信任流程。

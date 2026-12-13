@@ -52,3 +52,5 @@ projection superseded them. History only; not current state.
 - 獨立工作目錄 cwp-f7-e63db109 的原生 Codex A/B 驗收已完成，兩次正式收尾均已釋放。原目錄維持 HOLD，PR #38 維持 Draft。 <!-- memory_record_projection:active-task-summary:38b61c18ba2f0495d4043f05b2498129ff17bf818fcaa55f0f07f2cdbab8577a -->
 
 - 獨立工作目錄 4b3db29f 原生 A/B 收尾與交接讀回驗證已記錄；PR #38 維持 Draft，等待 CI。 <!-- memory_record_projection:active-task-summary:14cd842f13666b24fa7ebbabaa883b11a9e451c62e8c114fdd7142e2abee1748 -->
+
+- PR #38 工程審查 APPROVED，隔離與 CI 補測本機通過；最終 draft head 遠端 CI 待驗，未合併。 <!-- memory_record_projection:active-task-summary:656e021c1b4a35a625a3a5d73e3feac525062bcb0be71ae8355c9edb2a712f07 -->

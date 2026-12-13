@@ -102,6 +102,19 @@ def check_offline(browser, origin):
             expect(status).to_contain_text("版本衝突")
             draft = q.evaluate(READ)["queue"]["conflictDraft"]
             assert draft["payload"]["vocabulary"]["books"][0]["name"] == "測試班"
+            prompts = []
+
+            def cancel(dialog):
+                prompts.append(dialog.message)
+                dialog.dismiss()
+
+            q.on("dialog", cancel)
+            for label in ("以本機草稿覆蓋雲端資料", "放棄這筆衝突草稿"):
+                button = q.get_by_role("button", name=label)
+                button.click()
+                expect(button).to_be_enabled()
+                assert q.evaluate(READ)["queue"]["conflictDraft"] == draft
+            assert len(prompts) == 2 and all("雲端版本 1" in prompt for prompt in prompts)
             expected = "另一部裝置"
         else:
             expect(status).to_contain_text("（已同步）", timeout=12000)

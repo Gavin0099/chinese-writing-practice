@@ -116,11 +116,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderSheets(text, metadata);
         },
         clear() {
+            const prepared = renderedWorksheetLesson ?? gridOnlyLesson;
+            if (prepared && charactersInput.value === prepared.text) charactersInput.value = '';
             gridOnlyLesson = null;
-            if (renderedWorksheetLesson && charactersInput.value === renderedWorksheetLesson.text) {
-                charactersInput.value = '';
-            }
             renderedWorksheetLesson = null;
+            document.getElementById('worksheetChangeNotice').hidden = true;
             document.getElementById('sheets-container').replaceChildren();
             document.getElementById('worksheetPreviewActions').hidden = true;
             previewArea.querySelector(':scope > .empty-state').hidden = false;
@@ -578,7 +578,8 @@ generateBtn.addEventListener('click', () => {
         window.storageManager.updateSettings({ pinnedLesson: parseInt(lesSel.value) });
     }
 
-    renderSheets(text, gridOnlyLesson?.text === text ? gridOnlyLesson : null, true);
+    const prepared = renderedWorksheetLesson ?? gridOnlyLesson;
+    renderSheets(text, prepared?.text === text ? prepared : null, true);
 });
 
 // v1.1 iOS State

@@ -497,7 +497,7 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
         requeueConflict.hidden = true;
         const discardConflict = document.createElement('button');
         discardConflict.type = 'button';
-        discardConflict.textContent = '放棄本機草稿、改用雲端版本';
+        discardConflict.textContent = '放棄這筆衝突草稿';
         discardConflict.hidden = true;
         actions.append(requeueConflict, discardConflict);
         let activeConflictDraft = null;
@@ -562,10 +562,22 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
             requeueConflict.disabled = true;
             discardConflict.disabled = true;
             try {
+                const conflictId = activeConflictDraft.id;
                 const latest = await context.readLatest();
+                const { books, words, exams } = latest.backup.vocabulary;
+                const actionText = action === 'requeue'
+                    ? '這份草稿會取代雲端的詞庫、考卷、教學進度及習寫紀錄。確定覆蓋？'
+                    : '只放棄這筆草稿。後續待同步的修改會保留，可能包含同一份內容。確定放棄？';
+                const summary = '雲端版本 ' + latest.revision + ' 有 ' + books.length + ' 個班級、' +
+                    words.length + ' 個詞語、' + exams.length + ' 份考卷。';
+                if (!window.confirm(summary + '\n' + actionText)) {
+                    requeueConflict.disabled = false;
+                    discardConflict.disabled = false;
+                    return;
+                }
                 await context.resolveConflict({
                     action,
-                    expectedConflictId: activeConflictDraft.id,
+                    expectedConflictId: conflictId,
                     latestRevision: latest.revision
                 });
                 if (action === 'requeue') await context.sync();

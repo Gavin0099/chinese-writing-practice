@@ -88,6 +88,40 @@ def check_worksheets(browser, origin):
     context.close()
 
 
+def check_lesson_grid(browser, origin):
+    context = local_context(browser, origin)
+    page = context.new_page()
+    page.goto(origin + "/backup.html?local=1")
+    page.evaluate("""() => {
+        const course = {academicYear:115, publisher:'測試', grade:1, semester:1, sourceVersion:'test-v1', versionLabel:'fixture'};
+        localStorage.setItem('write_practice_teaching_progress', JSON.stringify({
+            activeKey:JSON.stringify([115,'測試',1,1,'test-v1']), records:[{...course,lesson:1,confirmed:true}]
+        }));
+        const lessons = ['木', '雨'].map((character, i) => ({
+            number:i+1, status:'verified', source:'test', characters:[{character,kind:'writing'}]
+        }));
+        localStorage.setItem('write_practice_lookup_curricula',
+            JSON.stringify([{...course, expectedLessons:[1,2], lessons}]));
+    }""")
+    page.goto(origin + "/index.html?local=1")
+    page.click("#prepareWorksheet")
+    expect(page.locator("#characters")).to_have_value("木")
+    page.select_option("#gridType", "mi")
+    page.select_option("#worksheetLesson", "2")
+    expect(page.locator("#characters")).to_have_value("")
+    expect(page.locator(".sheet-page")).to_have_count(0)
+    page.click("#prepareWorksheet")
+    page.select_option("#gridType", "square")
+    for _ in range(2):
+        page.click("#generateBtn")
+        assert page.evaluate("renderedWorksheetLesson.lesson") == 2
+        expect(page.locator(".char-text img").first).to_have_attribute("alt", "雨")
+    page.fill("#characters", "春")
+    page.select_option("#worksheetLesson", "1")
+    expect(page.locator("#characters")).to_have_value("春")
+    context.close()
+
+
 def example_backup():
     """An independent v1 fixture with a two-lesson exam and a writing history."""
     book = dict(id="class", name="測試班", year=115, grade=1, semester=1, publisher="自編", edition="")
@@ -225,6 +259,12 @@ def check_family(browser, origin):
     q = dest.new_page()
     q.on("dialog", lambda dialog: dialog.accept())
     q.goto(backup)
+    # An orphaned older record must remain recoverable and visibly disclosed.
+    orphan = json.loads(json.dumps(full))
+    orphan["attempts"][0]["bookId"] = "former-class"
+    upload(q, orphan)
+    expect(q.locator("#restoreNotice")).to_contain_text("1 筆批改找不到原班級")
+    q.reload()
     restore(q, full)
     q.reload()
     again = download(q)
@@ -291,6 +331,8 @@ if __name__ == "__main__":
             if "--storage-only" not in sys.argv:
                 check_worksheets(chrome, origin)
                 print("Worksheet pagination, grids, mobile width and invalidation passed", flush=True)
+            check_lesson_grid(chrome, origin)
+            print("Lesson switches and repeated previews preserved the correct draft", flush=True)
             check_writes(chrome, origin)
             print("Ten paired deletions retained, v1/v2 late writes isolated", flush=True)
             check_family(chrome, origin)

@@ -15,8 +15,12 @@ function notice(id, message, error = false, warning = false) {
 
 function describe(backup) {
     const { books, words, exams, progress, writing, children, attempts, mistakes } = backupCounts(backup);
+    const bookIds = new Set(backup.vocabulary.books.map(book => book.id));
+    const orphanCount = backup.attempts?.filter(item => !bookIds.has(item.bookId)).length ?? 0;
+    const orphanNotice = orphanCount
+        ? '其中有 ' + orphanCount + ' 筆批改找不到原班級。紀錄會保留，但無法在班級中顯示。請另存原始備份。' : '';
     const family = backup.version === 2 ? `、${children} 位自建孩子、${attempts} 筆批改紀錄、${mistakes} 題錯題` : '';
-    return `${books} 個班級、${words} 個詞語、${exams} 份考卷、${progress} 筆教學進度、${writing} 筆習寫紀錄${family}。`;
+    return `${books} 個班級、${words} 個詞語、${exams} 份考卷、${progress} 筆教學進度、${writing} 筆習寫紀錄${family}。` + orphanNotice;
 }
 
 function existingRecords() {

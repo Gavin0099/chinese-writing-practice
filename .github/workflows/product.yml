@@ -1,0 +1,32 @@
+name: Product
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  product:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test product behavior
+        run: node --test tests/*.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated browser
+        run: |
+          python -m pip install playwright==1.60.0
+          python -m playwright install --with-deps --only-shell chromium
+      - name: Check local migration, grading, recovery and concurrent saves
+        run: python tests/product_chrome.py --storage-only --chromium

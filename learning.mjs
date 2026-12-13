@@ -1,3 +1,4 @@
+import { updateLocalWorkspace } from './backupData.mjs';
 import { courseKey, lookupCharacters } from './characterLookup.mjs';
 import { confirmCourse, curriculumStorageKey, importCourses, isPediaSource, isWritingHistory, lookupReferenceLessons,
     lookupScope, mergeCourses, progressStorageKey, readProgress, readStoredValue, writingStorageKey } from './learningData.mjs';
@@ -239,13 +240,18 @@ function renderResult(result, references, lessonEvidence, records) {
         const controls = [byId('queryFields'), ...resultList.querySelectorAll('.writing-status')];
         controls.forEach(control => { control.disabled = true; });
         try {
-            const current = JSON.parse(recordStorage.getItem(writingStorageKey) ?? '{}');
-            if (!current || typeof current !== 'object' || Array.isArray(current) ||
-                (Object.hasOwn(current, char) && !isWritingHistory(char, current[char]))) {
-                throw new Error('習寫紀錄格式異常，請先下載備份核對。');
-            }
-            const next = [...(current[char] ?? []), { status: writingField.value, at: new Date().toISOString() }];
-            const saveResult = await recordStorage.setItem(writingStorageKey, JSON.stringify({ ...current, [char]: next }));
+            let next;
+            const addRecord = current => {
+                if (!current || typeof current !== 'object' || Array.isArray(current) ||
+                    (Object.hasOwn(current, char) && !isWritingHistory(char, current[char]))) {
+                    throw new Error('習寫紀錄格式異常，請先下載備份核對。');
+                }
+                next = [...(current[char] ?? []), { status: writingField.value, at: new Date().toISOString() }];
+                return { ...current, [char]: next };
+            };
+            const saveResult = cloud
+                ? await cloud.setItem(writingStorageKey, JSON.stringify(addRecord(JSON.parse(cloud.getItem(writingStorageKey) ?? '{}'))))
+                : await updateLocalWorkspace(workspace => { workspace.writingRecords = addRecord(workspace.writingRecords); });
             byId('showRecords').hidden = false;
             updateWritingHistory(card, next);
             showNotice(notice, cloud ? formatCloudSaveNotice(saveResult) : '已儲存');
@@ -392,9 +398,19 @@ byId('progressForm').addEventListener('submit', async event => {
     event.preventDefault();
     if (!fields.lesson.value) return;
     try {
-        const updated = confirmCourse(readProgress(readLocal(progressStorageKey)), currentCourse(), Number(fields.lesson.value));
+        const course = currentCourse();
+        const lesson = Number(fields.lesson.value);
         byId('progressFields').disabled = true;
-        const saveResult = await recordStorage.setItem(progressStorageKey, JSON.stringify(updated));
+        let updated, saveResult;
+        if (cloud) {
+            updated = confirmCourse(readProgress(readLocal(progressStorageKey)), course, lesson);
+            saveResult = await cloud.setItem(progressStorageKey, JSON.stringify(updated));
+        } else {
+            updated = await updateLocalWorkspace(workspace => {
+                workspace.teachingProgress = confirmCourse(workspace.teachingProgress, course, lesson);
+                return workspace.teachingProgress;
+            });
+        }
         progress = updated;
         updateLessonPicker();
         if (cloud && saveResult?.status === 'queued') {

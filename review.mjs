@@ -1,6 +1,6 @@
 import { cloudPageUrl, openPageStorage } from './cloudStorage.mjs';
 import { defaultChildId, gradeExam, makeReviewExam, normalizeChildId, readActiveChild, readAttempts,
-    readChildren, recordPaperWord, reviewWordPools, saveActiveChild, saveAttempt, saveChild } from './reviewData.mjs';
+    readChildren, recordPaperWord, requireLocalReviewContext, reviewWordPools, saveActiveChild, saveAttempt, saveChild } from './reviewData.mjs';
 import { copyReviewAttempts, mergeReviewAttempts, splitLocalReviewAttempts, syncReviewAttempts } from './reviewSync.mjs';
 import { bookLabel, makeWord, readVocabulary, updateVocabulary, vocabularyStorageKey } from './vocabularyData.mjs';
 
@@ -29,7 +29,10 @@ try {
     let synced = [];
     let syncQueue = Promise.resolve();
     let waiting = 0;
-    let creatingExam = false;
+    let savingReview = false;
+    const reviewWorkspace = byId('reviewWorkspace');
+    const saveGrade = byId('saveReviewGrade');
+    const gradeAgain = byId('gradeAgain');
     const syncStatus = byId('reviewSyncStatus');
     const retry = byId('retryReviewSync');
     const importLocal = byId('importLocalReview');
@@ -37,7 +40,7 @@ try {
     const reviewMode = byId('reviewMode');
     let availableReviewCount = 0;
 
-    let activeChildId = readActiveChild(localStorage, owner);
+    let activeChildId = readActiveChild(localStorage, owner, attempts);
 
     function renderChildren() {
         const children = readChildren(localStorage, owner, attempts);
@@ -49,7 +52,28 @@ try {
     }
 
     function updateRetakeButton() {
-        retake.disabled = Boolean(waiting) || creatingExam || (reviewMode.value !== 'mixed' && !availableReviewCount);
+        retake.disabled = Boolean(waiting) || savingReview || (reviewMode.value !== 'mixed' && !availableReviewCount);
+    }
+
+    async function runReviewAction(action) {
+        if (savingReview) return;
+        savingReview = true;
+        reviewWorkspace.inert = true;
+        reviewWorkspace.setAttribute('aria-busy', 'true');
+        childPicker.disabled = saveGrade.disabled = true;
+        updateRetakeButton();
+        try {
+            await action();
+        } catch (error) {
+            notice(error.message, true);
+        } finally {
+            savingReview = false;
+            reviewWorkspace.inert = false;
+            reviewWorkspace.removeAttribute('aria-busy');
+            childPicker.disabled = false;
+            saveGrade.disabled = !gradeAgain.hidden;
+            updateRetakeButton();
+        }
     }
 
     function renderReviewOptions() {
@@ -121,8 +145,8 @@ try {
     }
 
     function renderQuestions() {
-        byId('saveReviewGrade').disabled = false;
-        byId('gradeAgain').hidden = true;
+        saveGrade.disabled = savingReview;
+        gradeAgain.hidden = true;
         const exam = vocabulary.exams.find(item => item.id === examPicker.value);
         if (exam) {
             const path = `exam.html?${new URLSearchParams({ id: exam.id })}`;
@@ -165,8 +189,8 @@ try {
         }));
     }
 
-    function record(attempt) {
-        saveAttempt(localStorage, owner, attempt);
+    async function record(attempt, exam) {
+        await saveAttempt(localStorage, owner, attempt, { exam });
         refreshAttempts();
         notice('已將這次紀錄儲存在此瀏覽器。');
         queueSync();
@@ -191,66 +215,70 @@ try {
         window.addEventListener('online', queueSync);
         queueSync();
     }
-    bookPicker.addEventListener('change', () => renderBook());
+    bookPicker.addEventListener('change', () => { if (!savingReview) renderBook(); });
     childPicker.addEventListener('change', () => {
-        activeChildId = saveActiveChild(localStorage, owner, childPicker.value);
-        renderQuestions();
-        renderHistory();
+        const wanted = childPicker.value;
+        childPicker.value = activeChildId;
+        return runReviewAction(async () => {
+            activeChildId = await saveActiveChild(localStorage, owner, wanted);
+            renderChildren();
+            renderQuestions();
+            renderHistory();
+        });
     });
     byId('childForm').addEventListener('submit', event => {
         event.preventDefault();
         const form = event.currentTarget;
-        try {
+        return runReviewAction(async () => {
             const name = new FormData(form).get('name');
-            const created = saveChild(localStorage, owner, { id: crypto.randomUUID(), name });
-            activeChildId = saveActiveChild(localStorage, owner, created.id);
+            const created = await saveChild(localStorage, owner, { id: crypto.randomUUID(), name }, { select: true });
+            activeChildId = created.id;
             renderChildren();
             renderQuestions();
             renderHistory();
             form.reset();
             byId('childDetails').open = false;
             notice(`已新增孩子「${created.name}」，並切換為目前孩子。`);
-        } catch (error) { notice(error.message, true); }
+        });
     });
     reviewMode.addEventListener('change', renderReviewOptions);
-    examPicker.addEventListener('change', renderQuestions);
-    byId('gradeAgain').addEventListener('click', () => {
+    examPicker.addEventListener('change', () => { if (!savingReview) renderQuestions(); });
+    gradeAgain.addEventListener('click', () => {
+        if (savingReview) return;
         renderQuestions();
         byId('reviewQuestions').querySelector('input')?.focus();
     });
 
     byId('gradeExamForm').addEventListener('submit', event => {
         event.preventDefault();
-        if (byId('saveReviewGrade').disabled) return;
-        try {
+        if (saveGrade.disabled) return;
+        const form = event.currentTarget;
+        return runReviewAction(async () => {
             const exam = vocabulary.exams.find(item => item.id === examPicker.value && item.book.id === bookPicker.value);
-            const wrong = new FormData(event.currentTarget).getAll('wrong').map(Number);
-            record(gradeExam(exam, wrong, { ...now(), childId: activeChildId }));
-            byId('saveReviewGrade').disabled = true;
-            byId('gradeAgain').hidden = false;
-        } catch (error) { notice(error.message, true); }
+            const wrong = new FormData(form).getAll('wrong').map(Number);
+            await record(gradeExam(exam, wrong, { ...now(), childId: activeChildId }), exam);
+            gradeAgain.hidden = false;
+        });
     });
 
     byId('paperReviewForm').addEventListener('submit', event => {
         event.preventDefault();
         const form = event.currentTarget;
-        try {
+        return runReviewAction(async () => {
             const attempt = { ...now(), childId: activeChildId };
             const input = Object.fromEntries(new FormData(form));
             const word = makeWord({ ...input, id: attempt.id, bookId: bookPicker.value, confirmed: true,
                 blanks: input.blanks.trim().split(/[\s,、]+/u).map(Number) });
-            record(recordPaperWord(word, attempt));
+            await record(recordPaperWord(word, attempt));
             form.reset();
-        } catch (error) { notice(error.message, true); }
+        });
     });
 
-    byId('retakeForm').addEventListener('submit', async event => {
+    byId('retakeForm').addEventListener('submit', event => {
         event.preventDefault();
-        const form = event.currentTarget;
         if (retake.disabled) return;
-        creatingExam = true;
-        updateRetakeButton();
-        try {
+        const form = event.currentTarget;
+        return runReviewAction(async () => {
             const input = Object.fromEntries(new FormData(form));
             const bookId = bookPicker.value;
             const childId = activeChildId;
@@ -258,11 +286,12 @@ try {
             const attempt = now();
             const seed = crypto.randomUUID();
             let exam;
-            const appendExam = data => {
+            const appendExam = (data, workspace) => {
+                if (workspace) requireLocalReviewContext(workspace, childId, bookId);
                 const book = data.books.find(item => item.id === bookId);
                 if (!book) throw new Error('請重新選擇班級。');
                 exam = makeReviewExam({ id: attempt.id, createdAt: attempt.at, seed, book, words: data.words,
-                    attempts, mode: input.mode, size: input.size, wrongCount: Number(input.wrong), newCount: Number(input.fresh),
+                    attempts: workspace?.attempts ?? attempts, mode: input.mode, size: input.size, wrongCount: Number(input.wrong), newCount: Number(input.fresh),
                     from: Number(input.from), to: Number(input.to), childId });
                 data.exams.push(exam);
             };
@@ -275,11 +304,7 @@ try {
             }
             const path = `exam.html?${new URLSearchParams({ id: exam.id })}`;
             location.href = cloud ? cloudPageUrl(path) : path;
-        } catch (error) { notice(error.message, true); }
-        finally {
-            creatingExam = false;
-            updateRetakeButton();
-        }
+        });
     });
 } catch (error) {
     notice(error.message, true);

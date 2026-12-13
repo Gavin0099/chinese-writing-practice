@@ -118,17 +118,21 @@ const CONFLICT_CODES = new Set(['PT409', '40001']);
 function isTransientNetworkError(error) {
     if (!error) return false;
     if (error.retryable === true || RETRYABLE_HTTP.has(error.status)) return true;
-    if (error.name === 'AbortError') return true;
+    if (error.name === 'AbortError' || error.name === 'TimeoutError') return true;
     const message = String(error.message ?? '');
     return /failed to fetch|networkerror|load failed|fetch failed|timeout/i.test(message);
 }
 
-async function readFamilyBackup(client, session) {
+function boundedFamilyRequest(request) {
+    return typeof request.abortSignal === 'function' ? request.abortSignal(AbortSignal.timeout(10000)) : request;
+}
+
+async function readFamilyBackup(client, session, bounded = false) {
     let data;
     let error;
     try {
-        ({ data, error } = await client.rpc('read_family_backup')
-            .setHeader('Authorization', `Bearer ${session.access_token}`));
+        const request = client.rpc('read_family_backup').setHeader('Authorization', `Bearer ${session.access_token}`);
+        ({ data, error } = await (bounded ? boundedFamilyRequest(request) : request));
     } catch (caught) {
         if (isTransientNetworkError(caught)) {
             throw Object.assign(new Error('無法讀取雲端資料。請檢查網路連線。', { cause: caught }), { retryable: true });
@@ -143,8 +147,10 @@ async function readFamilyBackup(client, session) {
         }
         throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。', { cause: error });
     }
-    if (!Number.isSafeInteger(data?.revision)) throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。');
-    const backup = data.backup === null ? exportBackup({ getItem: () => null }) : validateBackup(data.backup);
+    if (!Number.isSafeInteger(data?.revision) || data.revision < 0 || (data.backup === null && data.revision !== 0)) {
+        throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。');
+    }
+    const backup = data.backup === null ? exportBackup({ getItem: () => null }, { local: false }) : validateBackup(data.backup);
     return { revision: data.revision, backup };
 }
 
@@ -186,7 +192,7 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                 maxDelayMs: options.maxDelayMs,
                 async readBackup() {
                     const session = await activeSession();
-                    return readFamilyBackup(client, session);
+                    return readFamilyBackup(client, session, true);
                 },
                 async saveBackup({ expectedRevision, backup }) {
                     let savedRevision;
@@ -196,12 +202,9 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                         const request = client.rpc('save_family_backup', {
                             p_expected_revision: expectedRevision, p_backup: backup
                         }).setHeader('Authorization', `Bearer ${session.access_token}`);
-                        // The SDK supports cancellation, so a stalled save need not hold the queue lock indefinitely.
-                        const signal = typeof request.abortSignal === 'function' ? AbortSignal.timeout(10000) : null;
-                        ({ data: savedRevision, error } = await (signal ? request.abortSignal(signal) : request));
+                        ({ data: savedRevision, error } = await boundedFamilyRequest(request));
                     } catch (caught) {
                         if (!active) throw new Error(sessionChanged);
-                        if (caught?.name === 'TimeoutError') return { retryable: true };
                         if (isTransientNetworkError(caught)) return { retryable: true };
                         throw caught;
                     }
@@ -210,7 +213,7 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                         if (CONFLICT_CODES.has(error.code) || error.status === 409) {
                             return { code: error.code, status: 409 };
                         }
-                        if (error.name === 'TimeoutError' || isTransientNetworkError(error)) return { retryable: true, status: error.status };
+                        if (isTransientNetworkError(error)) return { retryable: true, status: error.status };
                         throw new Error('這次儲存尚未確認。請稍後重試。', { cause: error });
                     }
                     return { revision: savedRevision };
@@ -485,7 +488,7 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
         reload.addEventListener('click', () => location.reload());
         const requeueConflict = document.createElement('button');
         requeueConflict.type = 'button';
-        requeueConflict.textContent = '保留本機修改並重送';
+        requeueConflict.textContent = '以本機草稿覆蓋雲端資料';
         requeueConflict.hidden = true;
         const discardConflict = document.createElement('button');
         discardConflict.type = 'button';
@@ -505,7 +508,7 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
             discardConflict.hidden = !hasResolver;
             explanation.setAttribute('data-error', '');
             explanation.textContent = hasResolver
-                ? '另一個裝置已儲存較新的雲端資料。請先下載未同步備份，再選擇「保留本機修改並重送」或「放棄本機草稿、改用雲端版本」。'
+                ? '另一個裝置已儲存較新的雲端資料。請先下載未同步備份。選擇覆蓋會以草稿取代雲端的詞庫、教學進度和習寫紀錄。'
                 : '這次修改已保留在此頁。請下載備份，再重新載入雲端資料。';
             draftNotice.hidden = false;
             window.addEventListener('beforeunload', protectDraft);
@@ -581,11 +584,8 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
                 showConflictNotice(context.conflictDraft.payload, context.conflictDraft);
                 offlineStatusText({ status: 'conflict', conflictDraft: context.conflictDraft });
             } else if (context.hasPending) {
-                if (globalThis.navigator?.onLine === false) {
-                    offlineStatusText({ status: 'queued' });
-                } else {
-                    context.sync().catch(() => {});
-                }
+                // The queue reports its persisted deadline even when the browser is offline.
+                context.sync().catch(() => {});
             }
         }
         window.addEventListener('pagehide', event => {

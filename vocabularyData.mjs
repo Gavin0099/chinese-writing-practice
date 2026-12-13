@@ -1,14 +1,16 @@
-export const vocabularyStorageKey = 'write_practice_vocabulary_v1';
-export const localVocabularyStorageKey = 'write_practice_vocabulary_v2';
-export const legacyLocalVocabularyStorageKey = 'write_practice_vocabulary_v1';
+import { decodeWorkspace, localVocabularyStorageKey, readLegacyVocabularyRaw, vocabularyStorageKey } from './localWorkspace.mjs';
+import { updateLocalWorkspace } from './backupData.mjs';
+export { legacyLocalVocabularyStorageKey, localVocabularyStorageKey, previousLocalVocabularyStorageKey,
+    vocabularyStorageKey } from './localWorkspace.mjs';
+
 const han = /^\p{Script=Han}{1,10}$/u;
 const zhuyin = /^(?:˙[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?|[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?[ˊˇˋ˙]?)$/u;
 const explicitFirstTone = /([ㄅ-ㄩ])[\u00af\u02c9\u0304\uffe3]$/u;
 
-// Reads never migrate. Once v2 exists, even invalid v2 must not revive legacy data.
+// The first successful write makes the snapshot authoritative for all local sections.
 export function readLocalVocabularyRaw(storage = localStorage) {
     const raw = storage.getItem(localVocabularyStorageKey);
-    return raw === null ? storage.getItem(legacyLocalVocabularyStorageKey) : raw;
+    return raw === null ? readLegacyVocabularyRaw(storage) : JSON.stringify(decodeWorkspace(raw).vocabulary);
 }
 
 export function readVocabulary(storage = localStorage, { local = true } = {}) {
@@ -31,18 +33,6 @@ export function readVocabulary(storage = localStorage, { local = true } = {}) {
 // in the vocabulary or backup. The marker holds no words, IDs or answers.
 const markerPrefix = localVocabularyStorageKey + ':written:';
 let releaseOwnMarker;
-
-// Older tabs use the same v2 lock but do not check the last writer's digest.
-// Refuse a visible mixed queue, both on entry and immediately before committing.
-// A legacy client starting after the check is outside this protocol.
-const writerTag = localVocabularyStorageKey + ':coordinated';
-async function checkWaitingWriters(locks) {
-    const { held, pending } = await locks.query();
-    const clients = new Set(held.filter(lock => lock.name === writerTag).map(lock => lock.clientId).filter(Boolean));
-    if ([...held, ...pending].some(lock => lock.name === localVocabularyStorageKey && !clients.has(lock.clientId))) {
-        throw new Error('另一個分頁使用不同版本的詞庫。本次未寫入，請先關閉舊分頁，再重新載入並重試。');
-    }
-}
 
 async function markerName(raw) {
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
@@ -68,7 +58,6 @@ async function waitForLocalWrite(storage, locks) {
 
 async function publishLocalWrite(locks, storage, next, write) {
     const marker = await markerName(next);
-    await checkWaitingWriters(locks);
     // Acquire before changing storage. A failed write leaves the preceding
     // marker in place, including when a backup restore rolls back.
     return new Promise((resolve, reject) => {
@@ -115,25 +104,17 @@ export async function withLocalVocabularyLock(operation, locks = globalThis.navi
     if (typeof locks.query !== 'function' || !globalThis.crypto?.subtle) {
         throw new Error('此瀏覽器無法確認其他分頁的詞庫版本。本次未寫入。');
     }
-    return locks.request(writerTag, { mode: 'shared' }, async () => {
-        await checkWaitingWriters(locks);
-        return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, async () => {
-            await waitForLocalWrite(storage, locks);
-            return operation((next, write) => publishLocalWrite(locks, storage, next, write));
-        });
+    return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, async () => {
+        await waitForLocalWrite(storage, locks);
+        return operation((next, write) => publishLocalWrite(locks, storage, next, write));
     });
 }
 
 export async function updateVocabulary(update, storage = localStorage, locks = globalThis.navigator?.locks) {
-    return withLocalVocabularyLock(commit => {
-        const data = readVocabulary(storage);
-        update(data);
-        const next = JSON.stringify(data);
-        return commit(next, () => {
-            storage.setItem(localVocabularyStorageKey, next);
-            return data;
-        });
-    }, locks, storage);
+    return updateLocalWorkspace(workspace => {
+        update(workspace.vocabulary, workspace);
+        return workspace.vocabulary;
+    }, storage, locks);
 }
 
 const integerIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;

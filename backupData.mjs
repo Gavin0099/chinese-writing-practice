@@ -1,8 +1,10 @@
 import { courseKey } from './characterLookup.mjs';
 import { isExamType } from './examData.mjs';
 import { isWritingHistory, progressStorageKey, readProgress, writingStorageKey } from './learningData.mjs';
-import { localVocabularyStorageKey, makeBook, makeWord, readLocalVocabularyRaw, readVocabulary,
-    vocabularyStorageKey, withLocalVocabularyLock, wordIdentity } from './vocabularyData.mjs';
+import { makeBook, makeWord, readVocabulary, withLocalVocabularyLock, wordIdentity } from './vocabularyData.mjs';
+import { decodeWorkspace, localVocabularyStorageKey, readLocalSection, readLocalWorkspaceTarget,
+    vocabularyStorageKey } from './localWorkspace.mjs';
+import { compareAttempts, defaultChildId, normalizeChildId, validateAttempt, validateChildren } from './reviewData.mjs';
 
 const format = 'chinese-writing-practice-backup';
 const version = 1;
@@ -84,13 +86,43 @@ function readBackupWriting(data) {
         [char, history.map(({ status, at }) => ({ status, at }))]));
 }
 
-export function validateBackup(data) {
-    if (data?.format !== format || data.version !== version || !isDate(data.exportedAt)) {
-        throw new Error('請選擇由本站匯出的相容備份檔。');
+function readBackupCore(data) {
+    return { vocabulary: readBackupVocabulary(data.vocabulary),
+        teachingProgress: readBackupProgress(data.teachingProgress), writingRecords: readBackupWriting(data.writingRecords) };
+}
+
+function readBackupFamily(data, { legacy = false } = {}) {
+    const children = validateChildren(data.children);
+    if (!Array.isArray(data.attempts)) throw new Error('備份缺少批改紀錄。');
+    const attempts = data.attempts.map(validateAttempt).sort(compareAttempts);
+    if (!unique(attempts.map(attempt => attempt.id))) throw new Error('備份有重複的批改紀錄。');
+    const known = new Set([defaultChildId, ...children.map(child => child.id)]);
+    for (const attempt of attempts) {
+        const id = normalizeChildId(attempt.childId);
+        if (known.has(id)) continue;
+        if (!legacy) throw new Error('備份有無法對應孩子的批改紀錄。');
+        // Earlier clients could cache or recover attempts without a profile.
+        children.push({ id, name: `孩子 ${id.slice(0, 8)}` });
+        known.add(id);
     }
+    const selected = normalizeChildId(data.activeChildId);
+    if (!legacy && (data.activeChildId !== selected || !known.has(selected))) {
+        throw new Error('備份的目前孩子無法對應清單。');
+    }
+    return { children, activeChildId: known.has(selected) ? selected : defaultChildId, attempts };
+}
+
+// v1 remains the cloud wire format, including draft downloads.
+export function validateBackup(data) {
+    return validateBackupVersion(data, false);
+}
+
+function validateBackupVersion(data, allowLocal) {
+    if (data?.format !== format || (data.version !== version && (!allowLocal || data.version !== 2)) ||
+        !isDate(data.exportedAt)) throw new Error('請選擇由本站匯出的相容備份檔。');
     try {
-        return { format, version, exportedAt: data.exportedAt, vocabulary: readBackupVocabulary(data.vocabulary),
-            teachingProgress: readBackupProgress(data.teachingProgress), writingRecords: readBackupWriting(data.writingRecords) };
+        return { format, version: data.version, exportedAt: data.exportedAt, ...readBackupCore(data),
+            ...(data.version === 2 && readBackupFamily(data)) };
     } catch (error) {
         if (error instanceof TypeError) throw new Error('備份含有格式不正確的欄位。', { cause: error });
         throw error;
@@ -110,13 +142,23 @@ export function downloadBackupFile(backup, draft = false) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function progressRecords(saved) {
+    return saved === null ? readProgress(null) : Array.isArray(saved?.records)
+        ? saved : { activeKey: courseKey(saved), records: [saved] };
+}
+
 export function exportBackup(storage = localStorage, { local = true } = {}) {
-    const savedProgress = JSON.parse(storage.getItem(progressStorageKey));
-    const teachingProgress = savedProgress === null ? readProgress(null) : Array.isArray(savedProgress?.records)
-        ? savedProgress : { activeKey: courseKey(savedProgress), records: [savedProgress] };
+    const raw = (section, key) => local
+        ? readLocalSection(storage, section, () => JSON.parse(storage.getItem(key)))
+        : JSON.parse(storage.getItem(key));
     return validateBackup({ format, version, exportedAt: new Date().toISOString(), vocabulary: readVocabulary(storage, { local }),
-        teachingProgress,
-        writingRecords: JSON.parse(storage.getItem(writingStorageKey)) ?? {} });
+        teachingProgress: progressRecords(raw('teachingProgress', progressStorageKey)),
+        writingRecords: raw('writingRecords', writingStorageKey) ?? {} });
+}
+
+export function exportLocalBackup(storage = localStorage) {
+    const workspace = readWorkspace(readBackupTarget(storage));
+    return validateBackupVersion({ format, version: 2, exportedAt: new Date().toISOString(), ...workspace }, true);
 }
 
 export function parseBackup(text) {
@@ -126,57 +168,98 @@ export function parseBackup(text) {
     } catch {
         throw new Error('無法讀取這個 JSON 檔。請重新選擇備份檔。');
     }
-    return validateBackup(data);
+    return validateBackupVersion(data, true);
 }
 
 export function backupCounts(backup) {
     return { books: backup.vocabulary.books.length, words: backup.vocabulary.words.length,
         exams: backup.vocabulary.exams.length, progress: backup.teachingProgress.records.length,
-        writing: Object.values(backup.writingRecords).reduce((total, records) => total + records.length, 0) };
+        writing: Object.values(backup.writingRecords).reduce((total, records) => total + records.length, 0),
+        ...(backup.version === 2 && { children: backup.children.length, attempts: backup.attempts.length,
+            mistakes: backup.attempts.reduce((total, attempt) => total + attempt.items.filter(item => item.wrong).length, 0) }) };
 }
 
 export function readBackupTarget(storage = localStorage) {
-    return Object.fromEntries(Object.values(backupSections).map(key =>
-        [key, key === vocabularyStorageKey ? readLocalVocabularyRaw(storage) : storage.getItem(key)]));
+    return readLocalWorkspaceTarget(storage);
+}
+
+function readLegacyFamily(target) {
+    const attempts = target.attempts.map(([id, raw]) => {
+        const attempt = JSON.parse(raw);
+        if (attempt?.id !== id) throw new Error('這筆錯題紀錄的識別資料有誤。');
+        return attempt;
+    });
+    return readBackupFamily({ children: target.children === null ? [] : JSON.parse(target.children),
+        activeChildId: target.activeChildId ?? defaultChildId, attempts }, { legacy: true });
+}
+
+function validateWorkspaceCore(data) {
+    const validated = readBackupCore(data);
+    // Keep saved exam contents stable during unrelated writes. Open exam and
+    // share previews use the stored record to detect concurrent edits.
+    const { books, words, exams } = data.vocabulary;
+    return { ...validated, vocabulary: { books, words, exams } };
+}
+
+function readWorkspace(target) {
+    if (target.snapshot !== null) {
+        const data = decodeWorkspace(target.snapshot);
+        return { ...validateWorkspaceCore(data), ...readBackupFamily(data) };
+    }
+    const data = {
+        vocabulary: target.vocabulary === null ? { books: [], words: [], exams: [] } : JSON.parse(target.vocabulary),
+        teachingProgress: progressRecords(JSON.parse(target.teachingProgress)),
+        writingRecords: target.writingRecords === null ? {} : JSON.parse(target.writingRecords)
+    };
+    return { ...validateWorkspaceCore(data), ...readLegacyFamily(target) };
+}
+
+function saveWorkspace(commit, workspace, expected, storage, result) {
+    const next = JSON.stringify(workspace);
+    return commit(next, () => {
+        if (JSON.stringify(readBackupTarget(storage)) !== JSON.stringify(expected)) {
+            throw new Error('本機資料已變更。請重新載入或重新選檔再試。');
+        }
+        try {
+            // LocalStorage's single setItem is atomic even when quota rejects it.
+            storage.setItem(localVocabularyStorageKey, next);
+        } catch (error) {
+            throw new Error('無法儲存，原有資料已保留。請檢查瀏覽器儲存空間。', { cause: error });
+        }
+        return result;
+    });
+}
+
+export async function updateLocalWorkspace(update, storage = localStorage, locks = globalThis.navigator?.locks) {
+    return withLocalVocabularyLock(commit => {
+        const before = readBackupTarget(storage);
+        let workspace;
+        try {
+            workspace = readWorkspace(before);
+        } catch (error) {
+            throw new Error('無法讀取已儲存的本機資料，原有資料已保留。' + error.message, { cause: error });
+        }
+        const result = update(workspace);
+        const next = { ...validateWorkspaceCore(workspace), ...readBackupFamily(workspace) };
+        return saveWorkspace(commit, next, before, storage, result);
+    }, locks, storage);
 }
 
 export async function restoreBackup(backup, expected, storage = localStorage, locks = globalThis.navigator?.locks) {
-    const data = validateBackup(backup);
-    return withLocalVocabularyLock(commit => commit(JSON.stringify(data.vocabulary),
-        () => restoreValidatedBackup(data, expected, storage)), locks, storage);
-}
-
-function restoreValidatedBackup(data, expected, storage) {
-    const before = readBackupTarget(storage);
-    if (Object.keys(before).some(key => before[key] !== expected[key])) {
-        throw new Error('選擇備份後，本機資料已變更。請重新選檔再確認還原。');
-    }
-
-    // Preview uses the effective local value under the stable backup section key.
-    // Rollback must instead preserve the actual destination's prior presence/value.
-    const updates = Object.entries(backupSections).map(([section, backupKey]) => {
-        const key = backupKey === vocabularyStorageKey ? localVocabularyStorageKey : backupKey;
-        return { key, previous: storage.getItem(key), next: JSON.stringify(data[section]) };
-    })
-        .filter(update => update.previous !== update.next);
-    // Free space first, so restoring a smaller backup works even near the storage limit.
-    updates.sort((left, right) => (left.next.length - (left.previous?.length ?? 0)) -
-        (right.next.length - (right.previous?.length ?? 0)));
-    const saved = [];
-    try {
-        for (const update of updates) {
-            storage.setItem(update.key, update.next);
-            saved.push(update);
+    const data = validateBackupVersion(backup, true);
+    return withLocalVocabularyLock(commit => {
+        const before = readBackupTarget(storage);
+        if (JSON.stringify(before) !== JSON.stringify(expected)) {
+            throw new Error('選擇備份後，本機資料已變更。請重新選檔再確認還原。');
         }
-    } catch (error) {
-        try {
-            for (const { key, previous } of saved.reverse()) {
-                if (previous === null) storage.removeItem(key);
-                else storage.setItem(key, previous);
+        const family = data.version === 2 ? readBackupFamily(data) : before.snapshot === null
+            ? readLegacyFamily(before) : readBackupFamily(decodeWorkspace(before.snapshot));
+        if (data.version === 1) {
+            const books = new Set(data.vocabulary.books.map(book => book.id));
+            if (family.attempts.some(attempt => !books.has(attempt.bookId))) {
+                throw new Error('這份舊版備份缺少本機批改紀錄所屬的班級。請保留目前資料，並選擇包含這些班級的備份。');
             }
-        } catch (rollbackError) {
-            throw new Error('瀏覽器拒絕還原原有資料。請保留備份檔，重新開啟網站後核對資料。', { cause: rollbackError });
         }
-        throw new Error('還原失敗，原有資料已保留。請檢查瀏覽器儲存空間。', { cause: error });
-    }
+        return saveWorkspace(commit, { ...readBackupCore(data), ...family }, before, storage);
+    }, locks, storage);
 }

@@ -205,17 +205,17 @@ test('EX-02 correction structure and controls are explicitly hidden in print and
     assert.equal(walk(ui.get('examPages')).some(node => ['input', 'button', 'form', 'fieldset'].includes(node.tag)), false);
 });
 
-test('EX-02 local save re-reads under exclusive v2 lock and preserves legacy and concurrent unrelated edits', async () => {
+test('EX-02 local save re-reads under exclusive local lock and preserves legacy and concurrent unrelated edits', async () => {
     let held = false;
     const locks = { async request(key, options, callback) {
-        assert.equal(key, 'write_practice_vocabulary_v2'); assert.equal(options.mode, 'exclusive');
+        assert.equal(key, vocabulary.localVocabularyStorageKey); assert.equal(options.mode, 'exclusive');
         held = true; try { return await callback(); } finally { held = false; }
     } };
     const ui = await boot(exam, { locks });
     const legacy = ui.values.get(vocabulary.vocabularyStorageKey);
     await ui.apply(0);
     const concurrent = { ...ui.state, books: [book, { ...book, id: 'new' }] };
-    ui.values.set(vocabulary.localVocabularyStorageKey, JSON.stringify(concurrent));
+    ui.values.set(vocabulary.previousLocalVocabularyStorageKey, JSON.stringify(concurrent));
     const write = ui.storage.setItem;
     ui.storage.setItem = (key, value) => { assert.equal(held, true); assert.equal(key, vocabulary.localVocabularyStorageKey); write(key, value); };
     await ui.get('saveCorrections').fire('click');
@@ -300,7 +300,7 @@ test('EX-02 local no-lock/quota failures retain edits for retry and never resurr
     retry.storage.setItem = write;
     await retry.get('saveCorrections').fire('click');
     assert.equal(retry.read().exams[0].questions[0].word, '雨天');
-    retry.values.set(vocabulary.localVocabularyStorageKey, JSON.stringify({ ...retry.state, exams: [] }));
+    await vocabulary.updateVocabulary(data => { data.exams = []; }, retry.storage, createLocks());
     await retry.get('saveCorrections').fire('click');
     assert.equal(retry.get('correctionStatus').textContent, '這份考卷已在其他分頁修改或刪除，請重新載入後再儲存。');
     assert.deepEqual(retry.read().exams, []);

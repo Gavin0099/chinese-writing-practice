@@ -38,7 +38,7 @@ test('queued retries wait until the deadline and are cancelled by terminal outco
 test('offline save keeps a transient session failure and timed-out request queued without retrying a conflict', async () => {
     const session = { user: { id: 'retry-test' } };
     const records = new Map();
-    let now = 1000, authError, saves = 0;
+    let now = 1000, authError, invalidBackup = false, saves = 0;
     const client = {
         auth: {
             async getSession() { return { data: { session }, error: authError }; },
@@ -46,7 +46,8 @@ test('offline save keeps a transient session failure and timed-out request queue
         },
         rpc(name) {
             if (name === 'read_family_backup') return { setHeader: () => ({
-                data: { revision: 1, backup: exportBackup({ getItem: () => null }) }
+                data: invalidBackup ? { revision: 2, backup: null }
+                    : { revision: 1, backup: exportBackup({ getItem: () => null }, { local: false }) }
             }) };
             assert.equal(name, 'save_family_backup');
             return { setHeader: () => ({
@@ -80,6 +81,9 @@ test('offline save keeps a transient session failure and timed-out request queue
         assert.equal((await store.sync()).status, 'conflict');
         assert.ok(store.conflictDraft);
         assert.equal(saves, 2);
+        invalidBackup = true;
+        await assert.rejects(store.readLatest(), /無法讀取雲端資料/);
+        assert.ok(store.conflictDraft);
     } finally {
         await store.close();
     }

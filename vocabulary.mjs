@@ -1,7 +1,7 @@
-import { bookLabel, makeBook, makeWord, previewBatch, readVocabulary, saveWord, updateVocabulary, vocabularyStorageKey } from './vocabularyData.mjs';
+import { bookLabel, localVocabularyStorageKey, makeBook, makeWord, previewBatch, readVocabulary, saveWord, updateVocabulary, vocabularyStorageKey } from './vocabularyData.mjs';
 import { examTypeTitles, isExamType, makeExam, questionPool, usesLessonCharacters } from './examData.mjs';
 import { cloudPageUrl, formatCloudSaveNotice, openPageStorage } from './cloudStorage.mjs';
-import { defaultChildId, readActiveChild, readAttempts, readChildren, recentWrongTerms, saveActiveChild } from './reviewData.mjs';
+import { defaultChildId, readActiveChild, readAttempts, readChildren, recentWrongTerms, requireLocalReviewContext, saveActiveChild } from './reviewData.mjs';
 import { mergeReviewAttempts } from './reviewSync.mjs';
 import { applyVocabularyShare, compatibleShareBooks, createVocabularyShare, parseVocabularyShare,
     previewVocabularyShare, vocabularyShareMaxBytes } from './vocabularyShare.mjs';
@@ -419,33 +419,45 @@ function examSettings() {
 }
 
 async function readPriorityTerms(bookId, childId = defaultChildId) {
-    const owner = cloud?.ownerId ?? 'local';
-    const local = readAttempts(localStorage, owner);
-    if (!cloud) return recentWrongTerms(local, bookId, childId);
+    const local = readAttempts(localStorage, cloud.ownerId);
     const remote = await cloud.readReviewAttempts();
     return recentWrongTerms(mergeReviewAttempts(local, remote), bookId, childId);
 }
 
 const examChildSelect = byId('examChild');
 const examChildRow = byId('examChildRow');
+let selectedExamChild = defaultChildId;
+let switchingExamChild = false;
 function renderExamChildren(extraAttempts = []) {
     if (!examChildSelect || !examChildRow) return;
     const owner = cloud?.ownerId ?? 'local';
     let local = [];
     try { local = readAttempts(localStorage, owner); } catch { local = []; }
     const children = readChildren(localStorage, owner, [...local, ...extraAttempts]);
-    const active = readActiveChild(localStorage, owner);
+    const active = readActiveChild(localStorage, owner, [...local, ...extraAttempts]);
     if (active !== defaultChildId && !children.some(child => child.id === active)) {
         children.push({ id: active, name: `孩子 ${active.slice(0, 8)}` });
     }
     examChildSelect.replaceChildren(...children.map(child => new Option(child.name, child.id)));
-    examChildSelect.value = children.some(child => child.id === active) ? active : defaultChildId;
+    selectedExamChild = children.some(child => child.id === active) ? active : defaultChildId;
+    examChildSelect.value = selectedExamChild;
     examChildRow.hidden = children.length <= 1;
 }
-renderExamChildren();
+try { renderExamChildren(); } catch (error) { notice('examNotice', error.message, true); }
 if (cloud) cloud.readReviewAttempts().then(remote => renderExamChildren(remote)).catch(() => {});
-examChildSelect?.addEventListener('change', () => {
-    saveActiveChild(localStorage, cloud?.ownerId ?? 'local', examChildSelect.value);
+examChildSelect?.addEventListener('change', async () => {
+    const wanted = examChildSelect.value;
+    examChildSelect.value = selectedExamChild;
+    if (switchingExamChild || creatingExam) return;
+    switchingExamChild = examChildSelect.disabled = true;
+    try {
+        selectedExamChild = await saveActiveChild(localStorage, cloud?.ownerId ?? 'local', wanted);
+    } catch (error) {
+        notice('examNotice', error.message, true);
+    } finally {
+        examChildSelect.value = selectedExamChild;
+        switchingExamChild = examChildSelect.disabled = false;
+    }
 });
 
 function updateCurriculumAction() {
@@ -597,7 +609,7 @@ function renderExams() {
 }
 
 window.addEventListener('storage', event => {
-    if (![null, curriculumStorageKey, progressStorageKey].includes(event.key)) return;
+    if (![null, curriculumStorageKey, progressStorageKey, localVocabularyStorageKey].includes(event.key)) return;
     examLessonRequest = null;
     renderPool();
 });
@@ -636,7 +648,7 @@ byId('newExamSeed').addEventListener('click', () => {
 });
 examForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (creatingExam || bindingExamCurriculum) return;
+    if (creatingExam || bindingExamCurriculum || switchingExamChild) return;
     creatingExam = true;
     const seed = examForm.elements.seed.value.trim() || crypto.randomUUID().replaceAll('-', '').slice(0, 16);
     const settings = examSettings();
@@ -653,23 +665,29 @@ examForm.addEventListener('submit', async event => {
             if (lessonRequest.error) throw lessonRequest.error;
             settings.lessonCharacters = lessonRequest.characters;
         }
+        const prioritize = examForm.elements.prioritize.checked;
+        const childId = selectedExamChild;
         let priorityWords = null;
-        if (examForm.elements.prioritize.checked) {
+        if (cloud && prioritize) {
             notice('examNotice', '正在讀取最近的批改紀錄…');
             main.inert = true;
             try {
-                priorityWords = await readPriorityTerms(bookId, examChildSelect?.value || defaultChildId);
+                priorityWords = await readPriorityTerms(bookId, childId);
             } finally {
                 main.inert = false;
             }
         }
-        const saved = await persist(state => {
+        const saved = await persist((state, workspace) => {
             const book = state.books.find(candidate => candidate.id === bookId);
             if (!book) throw new Error('請重新選擇班級詞庫。');
             if (lessonRequest && (lessonRequest !== examLessonRequest ||
                 book.curriculumSourceVersion !== lessonRequest.book.curriculumSourceVersion ||
                 book.edition !== lessonRequest.book.edition)) {
                 throw new Error('班級教材或應寫生字表已更新，請確認可抽題數後再出卷。');
+            }
+            if (workspace && prioritize) {
+                requireLocalReviewContext(workspace, childId, bookId);
+                priorityWords = recentWrongTerms(workspace.attempts, bookId, childId);
             }
             state.exams.push(makeExam({ ...settings, id: crypto.randomUUID(), createdAt: new Date().toISOString(),
                 book, words: state.words, seed, priorityWords }));

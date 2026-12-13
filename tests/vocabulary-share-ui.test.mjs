@@ -221,7 +221,7 @@ test('Option A share import cuts over legacy v1 and later imports ignore unlocke
     const saved = ui.read();
     assert.deepEqual(saved.words, [{ ...sunny, id: 'import-1', bookId: target.id, confirmed: false }]);
     assert.equal(values.get(vocabularyStorageKey), legacy);
-    assert.deepEqual(JSON.parse(values.get(localVocabularyStorageKey)), saved);
+    assert.deepEqual(JSON.parse(values.get(localVocabularyStorageKey)).vocabulary, saved);
     values.set(vocabularyStorageKey, JSON.stringify({ books: [], words: [], exams: [] }));
     assert.deepEqual((await boot(values)).read(), saved);
     await ui.choose(file(JSON.stringify({ ...share, words: [rain] })));

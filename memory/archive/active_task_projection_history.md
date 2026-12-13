@@ -62,3 +62,5 @@ projection superseded them. History only; not current state.
 - PR #38 NLC cd8028d 通過兩份隔離副本的無提示接續與同 ID 復原驗收，證據見 artifacts/evidence/native-codex/2026-12-13-nlc。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:8cd5ab2b491779ec2335fdf5e9e09953ffa69a0b7f3d86fd4a756bf49ac93ee6 -->
 
 - PR #38 獨立審查 a33e608，5b9b146 補強原生接續、復原及信任驗證，已啟用並驗證 PR 副本記憶傳遞。詳見 artifacts/evidence/native-codex/2026-12-13-nlc/review.json。維持 Draft。 <!-- memory_record_projection:active-task-summary:0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820 -->
+
+- #39 產品驗收部分完成，9377494 為受審基線。練習紙、刪卷與重連候選在獨立工作目錄。混版切換、真實帳號、裝置及列印待驗，未發布。 <!-- memory_record_projection:active-task-summary:4abd2270a5be72730b0c72955da1b006768087c4e9a1e7b39adff851c691b3ab -->

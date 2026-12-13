@@ -22,4 +22,4 @@
 - [x] Promoted memory: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
 
-- #39 產品驗收部分完成，9377494 為受審基線。練習紙、刪卷與重連候選在獨立工作目錄。混版切換、真實帳號、裝置及列印待驗，未發布。 <!-- memory_record_projection:active-task-summary:4abd2270a5be72730b0c72955da1b006768087c4e9a1e7b39adff851c691b3ab -->
+- #39 已固定產品版 6e562c4，兩線複核已通過。PR #40 待最終 CI 與私人站核准，Google、真機及紙本待驗。 <!-- memory_record_projection:active-task-summary:8d5a7d847edb43b1e3a1eead6844a45fbc2099fd9b3cb367390109232d881741 -->

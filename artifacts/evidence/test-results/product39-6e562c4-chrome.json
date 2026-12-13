@@ -1,0 +1,17 @@
+{
+  "receipt_schema": "test_evidence_receipt.v0.1",
+  "status": "report_only",
+  "command": "python -B -X utf8 tests/product_chrome.py",
+  "exit_code": 0,
+  "started_at": "2026-12-13T09:58:23Z",
+  "finished_at": "2026-12-13T09:58:55Z",
+  "runner": "governance_tools.test_evidence_receipt_writer",
+  "linked_commit": "6e562c4e67606dfb705955eebe0e8ad9437fce76",
+  "output_artifacts": [
+    "artifacts/evidence/test-results/product39-6e562c4-chrome.txt"
+  ],
+  "cannot_claim": [
+    "semantic correctness of the tested behavior",
+    "receipt authenticity: every field is fabricatable by a direct writer"
+  ]
+}

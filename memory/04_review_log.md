@@ -129,3 +129,14 @@
 - Validation boundary: 9377494 為受審基線，非修正提交。基線配對刪卷 15 次均異常。未提交候選 Chrome 15 次正常，20 次混版排隊安全拒寫後重試成功。Node 201/201；A4 與資料證據範圍見 work/tickets/release-stabilization.md。
 - Next action: 確認舊 v2 分頁切換、實體 Safari 和紙本、真實 Google 隔離與跨裝置，再評估私人站交付。
 - PLAN reconciliation: `updated`
+
+<!-- memory_record_projection:review-log:8d5a7d847edb43b1e3a1eead6844a45fbc2099fd9b3cb367390109232d881741 -->
+### Canonical memory checkpoint — 01a262ed-a451-76a1-9b1c-3b15a241b0d4
+
+- Writer: `governance_tools.memory_record`
+- Record identity: `8d5a7d847edb43b1e3a1eead6844a45fbc2099fd9b3cb367390109232d881741`
+- Commit binding: `6e562c4e67606dfb705955eebe0e8ad9437fce76` (bound)
+- Record: #39 PR #40 兩線獨立複核修正差異。網路重送與衝突、換課清稿、缺原班級的批改還原提示已通過。合成家庭雙孩子還原後重印兩頁，Node 207/207。未涵蓋真實 Google 或 Safari。
+- Validation boundary: PASS: artifacts/evidence/test-results/product39-6e562c4-chrome.json -> exit_code=0
+- Next action: 核對 PR #40 最終 CI，待私人站核准後驗收 Google、跨裝置與實體 A4。
+- PLAN reconciliation: `updated`

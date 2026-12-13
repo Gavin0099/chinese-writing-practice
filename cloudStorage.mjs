@@ -130,9 +130,10 @@ function boundedFamilyRequest(request) {
 async function readFamilyBackup(client, session, bounded = false) {
     let data;
     let error;
+    let status;
     try {
         const request = client.rpc('read_family_backup').setHeader('Authorization', `Bearer ${session.access_token}`);
-        ({ data, error } = await (bounded ? boundedFamilyRequest(request) : request));
+        ({ data, error, status } = await (bounded ? boundedFamilyRequest(request) : request));
     } catch (caught) {
         if (isTransientNetworkError(caught)) {
             throw Object.assign(new Error('無法讀取雲端資料。請檢查網路連線。', { cause: caught }), { retryable: true });
@@ -140,9 +141,10 @@ async function readFamilyBackup(client, session, bounded = false) {
         throw caught;
     }
     if (error) {
-        if (isTransientNetworkError(error)) {
+        // PostgREST returns the HTTP status alongside, not necessarily inside, the error.
+        if (RETRYABLE_HTTP.has(status) || isTransientNetworkError(error)) {
             throw Object.assign(new Error('無法讀取雲端資料。請檢查網路連線。', { cause: error }), {
-                retryable: true, status: error.status
+                retryable: true, status: status ?? error.status
             });
         }
         throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。', { cause: error });
@@ -197,12 +199,13 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                 async saveBackup({ expectedRevision, backup }) {
                     let savedRevision;
                     let error;
+                    let status;
                     try {
                         const session = await activeSession();
                         const request = client.rpc('save_family_backup', {
                             p_expected_revision: expectedRevision, p_backup: backup
                         }).setHeader('Authorization', `Bearer ${session.access_token}`);
-                        ({ data: savedRevision, error } = await boundedFamilyRequest(request));
+                        ({ data: savedRevision, error, status } = await boundedFamilyRequest(request));
                     } catch (caught) {
                         if (!active) throw new Error(sessionChanged);
                         if (isTransientNetworkError(caught)) return { retryable: true };
@@ -210,10 +213,12 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                     }
                     if (!active) throw new Error(sessionChanged);
                     if (error) {
-                        if (CONFLICT_CODES.has(error.code) || error.status === 409) {
+                        if (CONFLICT_CODES.has(error.code) || status === 409 || error.status === 409) {
                             return { code: error.code, status: 409 };
                         }
-                        if (isTransientNetworkError(error)) return { retryable: true, status: error.status };
+                        if (RETRYABLE_HTTP.has(status) || isTransientNetworkError(error)) {
+                            return { retryable: true, status: status ?? error.status };
+                        }
                         throw new Error('這次儲存尚未確認。請稍後重試。', { cause: error });
                     }
                     return { revision: savedRevision };

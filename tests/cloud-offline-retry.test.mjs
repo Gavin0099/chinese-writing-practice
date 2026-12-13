@@ -38,13 +38,16 @@ test('queued retries wait until the deadline and are cancelled by terminal outco
 test('offline save keeps a transient session failure and timed-out request queued without retrying a conflict', async () => {
     const session = { user: { id: 'retry-test' } };
     const records = new Map();
-    let now = 1000, authError, invalidBackup = false, saves = 0;
+    let now = 1000, authError, invalidBackup = false, saves = 0, readUnavailable = false;
     const client = {
         auth: {
             async getSession() { return { data: { session }, error: authError }; },
             onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
         },
         rpc(name) {
+            if (name === 'read_family_backup' && readUnavailable) {
+                return { setHeader: () => ({ status: 503, data: null, error: { message: 'Unavailable' } }) };
+            }
             if (name === 'read_family_backup') return { setHeader: () => ({
                 data: invalidBackup ? { revision: 2, backup: null }
                     : { revision: 1, backup: exportBackup({ getItem: () => null }, { local: false }) }
@@ -55,7 +58,8 @@ test('offline save keeps a transient session failure and timed-out request queue
                     assert.ok(signal instanceof AbortSignal);
                     saves++;
                     if (saves === 1) throw new DOMException('slow', 'TimeoutError');
-                    return { error: { status: 409, code: 'PT409' } };
+                    if (saves === 2) return { status: 429, data: null, error: { message: 'Throttled' } };
+                    return { status: 409, data: null, error: { message: 'Conflict' } };
                 }
             }) };
         }
@@ -78,9 +82,19 @@ test('offline save keeps a transient session failure and timed-out request queue
         assert.equal(timedOut.status, 'queued');
         assert.equal(saves, 1);
         now = timedOut.nextRetryAt;
+        const throttled = await store.sync();
+        assert.equal(throttled.status, 'queued');
+        assert.equal(saves, 2);
+        now = throttled.nextRetryAt;
+        readUnavailable = true;
+        const verifying = await store.sync();
+        assert.equal(verifying.status, 'queued');
+        assert.equal(saves, 3);
+        now = verifying.nextRetryAt;
+        readUnavailable = false;
         assert.equal((await store.sync()).status, 'conflict');
         assert.ok(store.conflictDraft);
-        assert.equal(saves, 2);
+        assert.equal(saves, 4);
         invalidBackup = true;
         await assert.rejects(store.readLatest(), /無法讀取雲端資料/);
         assert.ok(store.conflictDraft);

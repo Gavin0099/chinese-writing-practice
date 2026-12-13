@@ -12,6 +12,22 @@ export function formatCloudSaveNotice(outcome) {
     return outcome?.status === 'queued' ? '已暫存於本機，待連線後同步' : '已同步';
 }
 
+// One timer per page; every outcome replaces the previous retry decision.
+export function createOfflineRetry(sync, { now = Date.now, schedule = setTimeout, cancel = clearTimeout } = {}) {
+    let timer;
+    let stopped = false;
+    const clear = () => { if (timer !== undefined) cancel(timer); timer = undefined; };
+    return {
+        update(outcome) {
+            clear();
+            if (stopped || outcome?.status !== 'queued' || !Number.isFinite(outcome.nextRetryAt)) return;
+            const delay = Math.min(2147483647, Math.max(0, outcome.nextRetryAt - now()));
+            timer = schedule(() => { timer = undefined; if (!stopped) sync(); }, delay);
+        },
+        stop() { stopped = true; clear(); }
+    };
+}
+
 export function isOfflineSyncEnabled(pageUrl = globalThis.location?.href, deployment = deploymentCloud, storage = globalThis.localStorage) {
     if (pageUrl) {
         try {
@@ -83,7 +99,9 @@ export async function readCurriculumCatalog(client, includeReview = false) {
 
 async function currentSession(client) {
     const { data, error } = await client.auth.getSession();
-    if (error) throw new Error('無法確認登入狀態。請檢查連線後重試。');
+    if (error) throw Object.assign(new Error('無法確認登入狀態。請檢查連線後重試。'), {
+        retryable: isTransientNetworkError(error)
+    });
     const session = data.session;
     return session?.user?.id && !session.user.is_anonymous ? session : null;
 }
@@ -171,14 +189,19 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                     return readFamilyBackup(client, session);
                 },
                 async saveBackup({ expectedRevision, backup }) {
-                    const session = await activeSession();
                     let savedRevision;
                     let error;
                     try {
-                        ({ data: savedRevision, error } = await client.rpc('save_family_backup', {
+                        const session = await activeSession();
+                        const request = client.rpc('save_family_backup', {
                             p_expected_revision: expectedRevision, p_backup: backup
-                        }).setHeader('Authorization', `Bearer ${session.access_token}`));
+                        }).setHeader('Authorization', `Bearer ${session.access_token}`);
+                        // The SDK supports cancellation, so a stalled save need not hold the queue lock indefinitely.
+                        const signal = typeof request.abortSignal === 'function' ? AbortSignal.timeout(10000) : null;
+                        ({ data: savedRevision, error } = await (signal ? request.abortSignal(signal) : request));
                     } catch (caught) {
+                        if (!active) throw new Error(sessionChanged);
+                        if (caught?.name === 'TimeoutError') return { retryable: true };
                         if (isTransientNetworkError(caught)) return { retryable: true };
                         throw caught;
                     }
@@ -187,7 +210,7 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                         if (CONFLICT_CODES.has(error.code) || error.status === 409) {
                             return { code: error.code, status: 409 };
                         }
-                        if (isTransientNetworkError(error)) return { retryable: true, status: error.status };
+                        if (error.name === 'TimeoutError' || isTransientNetworkError(error)) return { retryable: true, status: error.status };
                         throw new Error('這次儲存尚未確認。請稍後重試。', { cause: error });
                     }
                     return { revision: savedRevision };
@@ -490,7 +513,10 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
         const canOffline = isOfflineSyncEnabled(page.href) &&
             typeof globalThis.indexedDB?.open === 'function' &&
             typeof globalThis.navigator?.locks?.request === 'function';
+        let context;
+        const retry = createOfflineRetry(() => { context?.sync?.().catch(() => {}); });
         const offlineStatusText = outcome => {
+            retry.update(outcome);
             if (outcome?.status === 'queued') {
                 status.textContent = '離線待同步：修改已安全暫存於本機 IndexedDB，連線恢復後會自動同步。';
                 syncNow.hidden = false;
@@ -505,7 +531,8 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
                 syncNow.hidden = true;
             }
         };
-        const context = await openFamilyStorage(client, () => {
+        context = await openFamilyStorage(client, () => {
+            retry.stop();
             draft = null;
             activeConflictDraft = null;
             window.removeEventListener('beforeunload', protectDraft);
@@ -562,6 +589,7 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
             }
         }
         window.addEventListener('pagehide', event => {
+            retry.stop();
             if (event.persisted) {
                 main.hidden = true;
                 context.close?.();

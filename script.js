@@ -4,6 +4,38 @@ const generateBtn = document.getElementById('generateBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const previewArea = document.getElementById('previewSection');
 let renderedWorksheetLesson = null;
+let restoreLessonCard = null;
+let gridOnlyLesson = null;
+
+// Scale only the screen preview. Print and the PDF clone keep full A4 dimensions.
+const sheetsContainer = document.getElementById('sheets-container');
+if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(([entry]) => {
+        const width = entry.contentRect.width;
+        const page = sheetsContainer.querySelector('.sheet-page');
+        if (page && width > 0) {
+            const fullWidth = parseFloat(getComputedStyle(page).width);
+            sheetsContainer.style.setProperty('--sheet-zoom', Math.min(1, width / fullWidth));
+        }
+    }).observe(sheetsContainer);
+}
+
+// Detach old pages, including those held by a pending PDF or print operation.
+function invalidateWorksheet(event) {
+    if (event?.target?.id === 'gridType') gridOnlyLesson = renderedWorksheetLesson ?? gridOnlyLesson;
+    else gridOnlyLesson = null;
+    const sheets = sheetsContainer;
+    if (!sheets.childElementCount) return;
+    sheets.replaceChildren();
+    renderedWorksheetLesson = null;
+    document.getElementById('worksheetPreviewActions').hidden = true;
+    document.getElementById('worksheetChangeNotice').hidden = false;
+    restoreLessonCard?.();
+    restoreLessonCard = null;
+}
+
+charactersInput.addEventListener('input', invalidateWorksheet);
+document.getElementById('gridType').addEventListener('change', invalidateWorksheet);
 
 // --- LINE Visual Guide Injector ---
 (function injectLineGuide() {
@@ -84,6 +116,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             renderSheets(text, metadata);
         },
         clear() {
+            gridOnlyLesson = null;
             if (renderedWorksheetLesson && charactersInput.value === renderedWorksheetLesson.text) {
                 charactersInput.value = '';
             }
@@ -255,8 +288,9 @@ function initApp() {
                         // 3. UI Feedback: Success State (In-place replacement)
                         const cardContent = document.querySelector('.card-content');
 
-                        // Save original content for "Back/Edit" functionality (optional enhancement for later)
-                        // For now, simple swap
+                        // Preserve the original controls and listeners when editing a prepared lesson.
+                        const lessonControls = [...cardContent.childNodes];
+                        restoreLessonCard = () => cardContent.replaceChildren(...lessonControls);
                         cardContent.innerHTML = `
                             <div class="success-state" style="animation: fadeIn 0.5s; padding: 2rem 0;">
                                 <div style="font-size: 4rem; margin-bottom: 1.5rem;">✅</div>
@@ -424,6 +458,7 @@ function initApp() {
 
             // Sync Logic: Legacy Controls -> Smart Card
             const updateHeroUI = () => {
+                invalidateWorksheet();
                 const activeGradeBtn = document.querySelector('.grade-card.active');
                 if (activeGradeBtn) rec.grade = parseInt(activeGradeBtn.dataset.value);
 
@@ -468,15 +503,14 @@ function initApp() {
             document.querySelectorAll('.grade-card').forEach(card => card.addEventListener('click', function () {
                 if (this.classList.contains('disabled')) return;
 
+                invalidateWorksheet();
                 // Toggle active
                 document.querySelectorAll('.grade-card').forEach(c => c.classList.remove('active'));
                 this.classList.add('active');
 
                 // Sync
-                setTimeout(() => {
-                    populateLessonSelect();
-                    updateHeroUI();
-                }, 100);
+                populateLessonSelect();
+                updateHeroUI();
             }));
 
             const semSel = document.getElementById('semesterSelect');
@@ -544,15 +578,11 @@ generateBtn.addEventListener('click', () => {
         window.storageManager.updateSettings({ pinnedLesson: parseInt(lesSel.value) });
     }
 
-    renderSheets(text);
+    renderSheets(text, gridOnlyLesson?.text === text ? gridOnlyLesson : null, true);
 });
 
 // v1.1 iOS State
 let iosBlobUrl = null;
-
-// v1.1 PDF Blob Cache for Success Screen
-let cachedPdfBlob = null;
-let cachedPdfFilename = "生字練習簿.pdf";
 
 // v1.1 Robust iOS Check
 function isIOS() {
@@ -601,6 +631,7 @@ function captureWorksheetPage(page, useSystemFont) {
             logging: false,
             windowWidth: Math.max(window.innerWidth, 1024),
             onclone(_document, sheet) {
+                sheet.style.zoom = '1';
                 sheet.style.width = 'var(--a4-width)';
                 sheet.style.minWidth = 'var(--a4-width)';
             }
@@ -710,7 +741,9 @@ downloadBtn.addEventListener('click', async () => {
             if (i > 0) doc.addPage();
 
             const page = pages[i];
+            if (!page.isConnected) return;
             const canvas = await captureWorksheetPage(page, useSystemFont);
+            if (!page.isConnected) return;
 
             // Use toBlob instead of toDataURL to avoid security errors
             const blob = await new Promise((resolve) => {
@@ -740,11 +773,9 @@ downloadBtn.addEventListener('click', async () => {
         doc.save(filename);
         recordWorksheetOutput(outputLesson);
 
-        // Cache PDF Blob for Success Screen download
-        cachedPdfBlob = doc.output('blob');
-        cachedPdfFilename = filename;
-        console.log('[PDF] Blob cached for Success Screen, filename:', filename);
     } catch (err) {
+        // The user edited the draft while html2canvas was cloning its old pages.
+        if (!pages[0].isConnected) return;
         console.error("PDF Fail:", err);
         console.error("PDF Error name:", err.name);
         console.error("PDF Error message:", err.message);
@@ -768,8 +799,10 @@ downloadBtn.addEventListener('click', async () => {
     }
 });
 
-function renderSheets(text, metadata = null) {
-    renderedWorksheetLesson = null;
+function renderSheets(text, metadata = null, manualPreview = false) {
+    invalidateWorksheet();
+    document.getElementById('worksheetChangeNotice').hidden = true;
+    previewArea.querySelector(':scope > .empty-state').hidden = true;
     let container = document.getElementById('sheets-container');
     if (!container) {
         container = document.createElement('div');
@@ -794,21 +827,11 @@ function renderSheets(text, metadata = null) {
         container.appendChild(pageDOM);
     }
     renderedWorksheetLesson = metadata ? { ...metadata, text: cleanText } : null;
-    const hasPreviewActions = !metadata || !document.getElementById('currentWorksheet').hidden;
+    const hasPreviewActions = manualPreview || !metadata || !document.getElementById('currentWorksheet').hidden;
     document.getElementById('worksheetPreviewActions').hidden = !hasPreviewActions;
     if (hasPreviewActions) {
-        previewArea.querySelector(':scope > .empty-state').hidden = true;
         document.getElementById('worksheetPdf').hidden = isIOS() || /Android/i.test(navigator.userAgent);
     }
-    // Enable Download (Force update)
-    if (downloadBtn) {
-        console.log("✅ Enabling Download Button...");
-        setTimeout(() => {
-            downloadBtn.removeAttribute('disabled');
-            downloadBtn.disabled = false;
-        }, 100);
-    }
-
     // ✅ 移除「練習簿預覽」標題
     removePreviewHeader();
 }
@@ -976,20 +999,31 @@ function createCharColumn(char) {
     const practiceGroup = document.createElement('div');
     practiceGroup.className = 'sec-practice-group';
 
-    for (let t = 0; t < 2; t++) {
+    const grid = document.getElementById('gridType').value;
+    function applyGrid(box) {
+        if (grid === 'square') box.classList.remove('tian-zi-ge');
+        if (grid === 'mi') {
+            // The vector guide also prints when browser background graphics are disabled.
+            const guide = document.createElement('img');
+            guide.className = 'grid-diagonals';
+            guide.alt = '';
+            guide.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="300" height="300" preserveAspectRatio="none">' +
+                '<path d="M0 0L100 100M0 100L100 0" fill="none" stroke="#3b4cca" stroke-dasharray="4 4"/></svg>');
+            box.prepend(guide);
+        }
+    }
+    applyGrid(header.querySelector('.big-char-box'));
+    for (let t = 0; t < 7; t++) {
         const cell = document.createElement('div');
         cell.className = 'practice-cell tian-zi-ge';
-        if (char) {
+        applyGrid(cell);
+        if (char && t < 2) {
             const trace = document.createElement('span');
             trace.className = 'char-trace';
             trace.append(strokes ? createWorksheetGlyph(strokes, '#ccc') : char);
             cell.append(trace);
         }
-        practiceGroup.appendChild(cell);
-    }
-    for (let p = 0; p < 5; p++) {
-        const cell = document.createElement('div');
-        cell.className = 'practice-cell tian-zi-ge';
         practiceGroup.appendChild(cell);
     }
     col.appendChild(practiceGroup);

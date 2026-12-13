@@ -55,7 +55,7 @@ fileInput.addEventListener('change', async () => {
         const target = readBackupTarget();
         const replaces = existingRecords();
         pending = { backup, target, replaces };
-        notice('restoreNotice', `檔案包含 ${describe(backup)}${replaces ? '還原會取代目前的詞庫、考卷與學習紀錄。' : ''}`, false, replaces);
+        notice('restoreNotice', `檔案包含 ${describe(backup)}備份不包含孩子清單、批改紀錄或錯題。${replaces ? '還原會取代目前的詞庫、考卷、教學進度與逐字習寫紀錄。' : ''}`, false, replaces);
         restoreButton.hidden = false;
     } catch (error) {
         if (fileInput.files[0] !== file) return;
@@ -66,12 +66,12 @@ fileInput.addEventListener('change', async () => {
 
 restoreButton.addEventListener('click', async () => {
     if (!pending || restoreButton.disabled) return;
-    if (pending.replaces && !window.confirm('要用這份備份取代目前的詞庫、考卷與學習紀錄嗎？')) return;
+    if (pending.replaces && !window.confirm('要用這份備份取代目前的詞庫、考卷、教學進度與逐字習寫紀錄嗎？備份不包含孩子清單、批改紀錄或錯題。')) return;
     restoreButton.disabled = true;
     try {
         await restoreBackup(pending.backup, pending.target);
         existingRecords();
-        notice('restoreNotice', '還原完成。重新開啟詞庫或學習查詢即可看到紀錄。');
+        notice('restoreNotice', '還原完成。已還原詞庫、考卷、教學進度與逐字習寫紀錄。孩子清單、批改紀錄和錯題不在備份中。');
     } catch (error) {
         notice('restoreNotice', error.message, true);
     } finally {

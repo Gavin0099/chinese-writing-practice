@@ -60,3 +60,5 @@ projection superseded them. History only; not current state.
 - PR #38 的 fe39ff48 原生 A/B 驗收通過。5eb3432 上兩次 Stop 均為 VALID / RELEASED，B 依指示從專案每日記憶讀回 A 的交接內容。證據見 c787f7b。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:398ba7cf21516ecb32517c337b7fc3b833c1d1aefd4e925fef9d4d68cf1e2093 -->
 
 - PR #38 NLC cd8028d 通過兩份隔離副本的無提示接續與同 ID 復原驗收，證據見 artifacts/evidence/native-codex/2026-12-13-nlc。維持 Draft，不合併。 <!-- memory_record_projection:active-task-summary:8cd5ab2b491779ec2335fdf5e9e09953ffa69a0b7f3d86fd4a756bf49ac93ee6 -->
+
+- PR #38 獨立審查 a33e608，5b9b146 補強原生接續、復原及信任驗證，已啟用並驗證 PR 副本記憶傳遞。詳見 artifacts/evidence/native-codex/2026-12-13-nlc/review.json。維持 Draft。 <!-- memory_record_projection:active-task-summary:0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820 -->

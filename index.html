@@ -195,6 +195,7 @@
                                     style="background-color: var(--primary-sage); border: none;">
                                     更新預覽
                                 </button>
+                                <p id="worksheetChangeNotice" class="mb-0" role="status" hidden>內容已變更，請先更新預覽再列印或下載。</p>
                                 <button id="resetAppBtn" class="btn btn-link btn-sm text-muted mt-3"
                                     style="font-size: 0.9rem; text-decoration: none; opacity: 0.6;">
                                     ⚙️ 重新初始化系統設定
@@ -262,16 +263,6 @@
         <script src="stroke-data/verified-tw.js"></script>
         <script src="script.js"></script>
 
-        <script>
-            // Inline UI logic to hide empty state when generated
-            const genBtn = document.getElementById('generateBtn');
-            if (genBtn) {
-                genBtn.addEventListener('click', () => {
-                    const empty = document.querySelector('.empty-state');
-                    if (empty) empty.style.display = 'none';
-                });
-            }
-        </script>
 
 
         <!-- Footer with Feedback & Credits -->

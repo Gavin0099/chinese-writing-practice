@@ -1,8 +1,10 @@
 # 練習簿逐筆字形資料
 
-`verified-tw.js` 目前收錄 3016 個字。主要取自 [AnimCJK 臺灣版固定版本](https://github.com/parsimonhi/animCJK/tree/c63765b150cbd567c71d05cf4a4f8d00b57045c9/svgsZhHant)。`characters` 使用由上往下的座標及 `viewBox="0 0 1024 1024"`。一般字保留原筆序和輪廓座標。「飄」的輪廓改動記錄在下方。2026-11-17 將「顧」的原筆 2–4 調整為第 4、2、3 筆順序，保留每筆原輪廓。
+`verified-tw.js` 目前收錄 3017 個字。主要取自 [AnimCJK 臺灣版固定版本](https://github.com/parsimonhi/animCJK/tree/c63765b150cbd567c71d05cf4a4f8d00b57045c9/svgsZhHant)。`characters` 使用由上往下的座標及 `viewBox="0 0 1024 1024"`。一般字保留原筆序和輪廓座標。「飄」的輪廓改動記錄在下方。2026-11-17 將「顧」的原筆 2–4 調整為第 4、2、3 筆順序，保留每筆原輪廓。
 
 `strokeCount` 是逐字查核的分筆示範步數。清冊外的「埡、蠎」採數位發展部全字庫的全字畫數與筆類序列。
+
+2026-12-13 依 [字樹花園既有資料](https://github.com/Gavin0099/wordtreegarden-site/blob/ea094def1259fb78fa42783765881866b7a91028/edu-hub/chinese-runtime/stroke-data/README.md) 補回「木」，逐筆比對固定來源原檔。「木」使用 [固定版 AnimCJK 臺灣原檔](https://github.com/parsimonhi/animCJK/blob/c63765b150cbd567c71d05cf4a4f8d00b57045c9/svgsZhHant/26408.svg) 的四筆原輪廓，未更動次序及座標；原檔 SHA-256 `17727b10e8aa59a27151bfc7353163789446e677d68ba2c7cfea3d6bfbf84901`。前述字樹花園的查核紀錄另依 [教育部「木」筆順示範](https://stroke-order.learningweb.moe.edu.tw/dictView.jsp?ID=26408) 核對橫、豎、撇、捺與行筆方向。
 
 教育部筆畫索引和分筆示範的步數有 91 個碼位不同，索引畫數記於 `publishedStrokeCounts`。已有完整分筆圖的字會顯示兩個標籤。例如「裡」顯示「分筆 12」與「索引 13」。 [教育部筆畫索引](https://stroke-order.learningweb.moe.edu.tw/searchS.jsp) · [教育部《異體字字典》「衣」](https://dict.variants.moe.edu.tw/dictView.jsp?ID=40385)
 

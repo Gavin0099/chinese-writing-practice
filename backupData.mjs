@@ -142,7 +142,8 @@ export function readBackupTarget(storage = localStorage) {
 
 export async function restoreBackup(backup, expected, storage = localStorage, locks = globalThis.navigator?.locks) {
     const data = validateBackup(backup);
-    return withLocalVocabularyLock(() => restoreValidatedBackup(data, expected, storage), locks);
+    return withLocalVocabularyLock(commit => commit(JSON.stringify(data.vocabulary),
+        () => restoreValidatedBackup(data, expected, storage)), locks, storage);
 }
 
 function restoreValidatedBackup(data, expected, storage) {

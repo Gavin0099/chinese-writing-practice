@@ -4,9 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { boot, NodeDouble } from './helpers/vocabulary-page.mjs';
-import { bookLabel, localVocabularyStorageKey, readVocabulary, updateVocabulary, vocabularyStorageKey } from '../vocabularyData.mjs';
+import { bookLabel, localVocabularyStorageKey, previousLocalVocabularyStorageKey, readVocabulary, updateVocabulary, vocabularyStorageKey } from '../vocabularyData.mjs';
 import { examTypeTitles, isExamType } from '../examData.mjs';
-import { backupCounts, downloadBackupFile, exportBackup, parseBackup, readBackupTarget, restoreBackup as restoreLocalBackup } from '../backupData.mjs';
+import { backupCounts, downloadBackupFile, exportBackup, exportLocalBackup, parseBackup, readBackupTarget, restoreBackup as restoreLocalBackup } from '../backupData.mjs';
 import { openFamilyStorage } from '../cloudStorage.mjs';
 const restoreBackup = (backup, expected, storage) => restoreLocalBackup(backup, expected, storage, localLocks);
 
@@ -81,9 +81,8 @@ test('EX-01 generation persists the fixed snapshot, lists newest first per class
     assert.deepEqual(ui.read().exams.map(item => item.id), ['other-exam', 'import-1', 'import-2']);
     assert.deepEqual(rows(ui).map(row => walk(row).find(node => node.tag === 'a').href),
         ['exam.html?id=import-2', 'exam.html?id=import-1']);
-    const saved = ui.read();
     // Characterization of V-03's existing snapshot independence and reopen path.
-    values.set(localVocabularyStorageKey, JSON.stringify({ ...saved, words: [] }));
+    await updateVocabulary(data => { data.words = []; }, ui.storage, localLocks);
     ui = await boot(values);
     await selectBook(ui);
     assert.equal(ui.get('examPanel').hidden, true);
@@ -289,8 +288,8 @@ function mapStorage(values) {
         get length() { return values.size; }, key: index => [...values.keys()][index] };
 }
 const sibling = { ...exam, id: 'sibling', seed: 'sibling-seed' };
-test('EX-01 Option A reads legacy data without writing, then cuts over inside the exclusive v2 lock', async () => {
-    const key = 'write_practice_vocabulary_v2';
+test('EX-01 reads legacy data without writing, then cuts over inside the exclusive local lock', async () => {
+    const key = localVocabularyStorageKey;
     const initial = { books: [book, otherBook], words: [word], exams: [exam, otherExam] };
     const values = local(initial), storage = mapStorage(values);
     const legacy = values.get(vocabularyStorageKey);
@@ -313,14 +312,15 @@ test('EX-01 Option A reads legacy data without writing, then cuts over inside th
         try { return await operation(); } finally { held = false; }
     } };
     const result = await updateVocabulary(data => { data.exams = [otherExam]; }, storage, locks);
-    assert.deepEqual(accesses, [{ name: key, held: true }, { name: vocabularyStorageKey, held: true }]);
+    assert.ok(accesses.every(access => access.held));
+    assert.ok(accesses.some(access => access.name === vocabularyStorageKey));
     assert.deepEqual(result, { ...initial, exams: [otherExam] });
-    assert.deepEqual(JSON.parse(values.get(key)), result);
+    assert.deepEqual(JSON.parse(values.get(key)).vocabulary, result);
     assert.equal(values.get(vocabularyStorageKey), legacy, 'legacy data must never be overwritten or deleted');
 });
 
-test('EX-01 Option A an unlocked old-tab v1 overwrite cannot resurrect a deleted exam after v2 cutover', async () => {
-    const key = 'write_practice_vocabulary_v2';
+test('EX-01 stale v1 and v2 writers cannot resurrect a deleted exam after the local cutover', async () => {
+    const key = localVocabularyStorageKey;
     const initial = { books: [book], words: [word], exams: [exam, sibling] };
     const values = local(initial), ui = await boot(values);
     const stale = values.get(vocabularyStorageKey);
@@ -332,6 +332,7 @@ test('EX-01 Option A an unlocked old-tab v1 overwrite cannot resurrect a deleted
     const target = readBackupTarget(ui.storage);
     // An un-reloaded pre-deployment tab writes v1 directly, without any lock.
     values.set(vocabularyStorageKey, JSON.stringify({ ...initial, words: [] }));
+    values.set(previousLocalVocabularyStorageKey, JSON.stringify(initial));
     assert.equal(values.get(key), cutover);
     assert.deepEqual(readBackupTarget(ui.storage), target);
     assert.deepEqual(exportBackup(ui.storage).vocabulary, { ...initial, exams: [sibling] });
@@ -344,7 +345,7 @@ test('EX-01 Option A an unlocked old-tab v1 overwrite cannot resurrect a deleted
 });
 
 test('EX-01 Option A an existing empty or invalid v2 never falls back to populated legacy v1', async () => {
-    const key = 'write_practice_vocabulary_v2';
+    const key = previousLocalVocabularyStorageKey;
     for (const raw of [JSON.stringify({ books: [], words: [], exams: [] }), '', 'null', '{}', '{']) {
         const values = local(oldBackup.vocabulary), storage = mapStorage(values);
         values.set(key, raw);
@@ -362,7 +363,7 @@ test('EX-01 Option A an existing empty or invalid v2 never falls back to populat
             assert.throws(() => exportBackup(storage), /無法讀取已儲存/);
             await assert.rejects(updateVocabulary(() => assert.fail('invalid v2 must not be mutated'), storage, localLocks), /無法讀取已儲存/);
         }
-        assert.equal(readBackupTarget(storage)[vocabularyStorageKey], raw);
+        assert.equal(readBackupTarget(storage).vocabulary, raw);
         assert.deepEqual([...values.entries()], before);
     }
 });
@@ -500,7 +501,7 @@ async function bootReview(storage, locks) {
     };
     get('reviewMode').value = 'recent';
     const attempt = reviewBindings.gradeExam(exam, [1], { id: 'grade-a', at: when });
-    reviewBindings.saveAttempt(storage, 'local', attempt);
+    storage.setItem('write_practice_review_v1:local:' + attempt.id, JSON.stringify(attempt));
     const beforeAttempts = reviewBindings.readAttempts(storage, 'local');
     let sequence = 0;
     const location = { href: 'http://localhost/review.html?exam=import-1' };
@@ -573,7 +574,7 @@ async function bootBackup(storage, locks) {
             return link;
         } }, window: { confirm: () => true },
         URL: DownloadURL, Blob, setTimeout: callback => timers.push(callback),
-        backupCounts, parseBackup, exportBackup: () => exportBackup(storage),
+        backupCounts, parseBackup, exportLocalBackup: () => exportLocalBackup(storage),
         readBackupTarget: () => readBackupTarget(storage),
         restoreBackup: (backup, expected) => restoreLocalBackup(backup, expected, storage, locks)
     });
@@ -634,7 +635,8 @@ test('EX-01 F3 missing Web Locks preserves reading, exam reopening and backup do
     assert.match(downloaded.name, /^chinese-writing-practice_backup_\d{4}-\d{2}-\d{2}\.json$/);
     assert.equal(downloaded.blob.type, 'application/json');
     const content = JSON.parse(await downloaded.blob.text());
-    assert.deepEqual(content, { ...oldBackup, exportedAt: content.exportedAt });
+    assert.deepEqual(content, { ...oldBackup, version: 2, exportedAt: content.exportedAt,
+        children: [], activeChildId: 'default', attempts: [] });
     assert.match(backup.get('exportNotice').textContent, /備份檔已交給瀏覽器下載/);
     assert.equal(backup.get('exportNotice').hasAttribute('data-error'), false);
     backup.timers.forEach(callback => callback());
@@ -717,7 +719,7 @@ test('EX-01 Option A cloud reads, writes and backup export use only the unchange
     const getItem = cloud.getItem, setItem = cloud.setItem;
     const reads = [], writes = [];
     cloud.getItem = key => {
-        assert.notEqual(key, 'write_practice_vocabulary_v2');
+        assert.notEqual(key, localVocabularyStorageKey);
         reads.push(key);
         return getItem(key);
     };
@@ -727,7 +729,7 @@ test('EX-01 Option A cloud reads, writes and backup export use only the unchange
         return setItem(key, value);
     };
     const localData = { books: [otherBook], words: [], exams: [otherExam] };
-    const values = new Map([[localVocabularyStorageKey, JSON.stringify(localData)]]);
+    const values = new Map([[previousLocalVocabularyStorageKey, JSON.stringify(localData)]]);
     const before = [...values.entries()];
     try {
         const ui = await boot(values, { cloud, locks: null });

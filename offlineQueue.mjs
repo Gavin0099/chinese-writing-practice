@@ -66,8 +66,12 @@ function readState(serialized, key) {
     return { version, queueKey: key, latestRevision, pending, conflictDraft };
 }
 
+export function isOfflineWriteConflict(result) {
+    return result?.status === 409 || ['PT409', '40001'].includes(result?.code);
+}
+
 function sendFailure(result) {
-    if (result?.status === 409 || ['PT409', '40001'].includes(result?.code)) return 'conflict';
+    if (isOfflineWriteConflict(result)) return 'conflict';
     if (result?.retryable === true || [408, 429, 500, 502, 503, 504].includes(result?.status)) return 'retry';
     return null;
 }

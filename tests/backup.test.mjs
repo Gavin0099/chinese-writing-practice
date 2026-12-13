@@ -1,17 +1,20 @@
 import { localLocks } from './helpers/local-locks.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { backupCounts, backupSections, exportBackup, parseBackup, readBackupTarget, restoreBackup as restoreLocalBackup } from '../backupData.mjs';
+import { backupCounts, backupSections, exportBackup, exportLocalBackup, parseBackup, updateLocalWorkspace, validateBackup, readBackupTarget, restoreBackup as restoreLocalBackup } from '../backupData.mjs';
 import { makeExam } from '../examData.mjs';
 import { confirmCourse, curriculumStorageKey, progressStorageKey, readProgress, writingStorageKey } from '../learningData.mjs';
-import { localVocabularyStorageKey, makeBook, makeWord, vocabularyStorageKey } from '../vocabularyData.mjs';
+import { localVocabularyStorageKey, makeBook, makeWord, previousLocalVocabularyStorageKey, updateVocabulary, vocabularyStorageKey } from '../vocabularyData.mjs';
+import { activeChildKey, childrenKey, reviewPrefix } from '../localWorkspace.mjs';
+import { gradeExam, readActiveChild, readAttempts, readChildren, recentWrongTerms, saveAttempt } from '../reviewData.mjs';
 const restoreBackup = (backup, expected, storage) => restoreLocalBackup(backup, expected, storage, localLocks);
 
 const at = '2026-11-11T03:20:00.000Z';
 
 function mockStorage(initial = {}) {
     const values = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value)]));
-    return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
+    return { get length() { return values.size; }, key: index => [...values.keys()][index],
+        getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
         removeItem: key => values.delete(key) };
 }
 
@@ -39,9 +42,10 @@ test('backup round trip restores 30 words, the saved 15-question exam, progress 
     assert.doesNotMatch(file, /local textbook data/);
     const to = mockStorage({ [curriculumStorageKey]: [{ contents: 'existing textbook data' }] });
     await restoreBackup(parseBackup(file), readBackupTarget(to), to);
-    for (const [key, value] of Object.entries(original)) {
-        assert.deepEqual(JSON.parse(to.getItem(key === vocabularyStorageKey ? localVocabularyStorageKey : key)), value);
-    }
+    const restored = exportLocalBackup(to);
+    assert.deepEqual(restored.vocabulary, original[vocabularyStorageKey]);
+    assert.deepEqual(restored.teachingProgress, original[progressStorageKey]);
+    assert.deepEqual(restored.writingRecords, original[writingStorageKey]);
     assert.equal(to.getItem(vocabularyStorageKey), null);
     assert.deepEqual(JSON.parse(to.getItem(curriculumStorageKey)), [{ contents: 'existing textbook data' }]);
 });
@@ -73,7 +77,7 @@ test('backup round trip preserves legacy, explicit character, zhuyin and mixed e
     const backup = exportBackup(mockStorage(original));
     const target = mockStorage();
     await restoreBackup(parseBackup(JSON.stringify(backup)), readBackupTarget(target), target);
-    const stored = JSON.parse(target.getItem(localVocabularyStorageKey)).exams;
+    const stored = JSON.parse(target.getItem(localVocabularyStorageKey)).vocabulary.exams;
     assert.deepEqual(stored, exams);
     assert.equal(Object.hasOwn(stored[0], 'examType'), false);
     assert.equal(Object.hasOwn(stored[0].questions[0], 'target'), false);
@@ -114,16 +118,14 @@ test('rejects a bad version, incorrect blank position and dangling class before 
     assert.deepEqual(readBackupTarget(storage), before);
 });
 
-test('a failed restore rolls back an earlier successful write and keeps unrelated data', async () => {
+test('a failed restore leaves every section and unrelated data intact', async () => {
     const original = sampleRecords();
     const target = mockStorage({ ...original, [curriculumStorageKey]: [{ contents: 'separate' }] });
     const before = readBackupTarget(target);
     const backup = exportBackup(mockStorage());
-    const write = target.setItem;
-    let count = 0;
-    target.setItem = (key, value) => {
-        if (++count === 2) throw new Error('simulated quota limit');
-        write(key, value);
+    target.setItem = key => {
+        assert.equal(key, localVocabularyStorageKey);
+        throw new Error('simulated quota limit');
     };
     await assert.rejects(() => restoreBackup(backup, before, target), /原有資料已保留/);
     assert.deepEqual(readBackupTarget(target), before);
@@ -141,81 +143,146 @@ test('refuses to replace records written after the restore preview', async () =>
     assert.deepEqual(JSON.parse(target.getItem(writingStorageKey)), { 天: [{ status: 'can_write', at }] });
 });
 
-test('Option A unchanged v1 backup restores into v2 under its lock even when legacy data is identical', async () => {
-    const original = sampleRecords(), storage = mockStorage(original);
-    const backup = parseBackup(JSON.stringify(exportBackup(storage)));
-    const expected = readBackupTarget(storage), legacy = storage.getItem(vocabularyStorageKey);
-    assert.equal(backupSections.vocabulary, 'write_practice_vocabulary_v1');
-    assert.equal(backup.version, 1);
-    assert.deepEqual(Object.keys(backup), ['format', 'version', 'exportedAt', 'vocabulary', 'teachingProgress', 'writingRecords']);
-    assert.doesNotMatch(JSON.stringify(backup), /write_practice_vocabulary_v2/);
+function familyRecords() {
+    const original = sampleRecords();
+    const exam = original[vocabularyStorageKey].exams[0];
+    const children = [{ id: 'first', name: '孩子甲' }, { id: 'second', name: '孩子乙' }];
+    const attempts = [gradeExam(exam, [1, 4], { id: 'first-grade', at, childId: 'first' }),
+        gradeExam(exam, [5], { id: 'second-grade', at, childId: 'second' })];
+    const storage = mockStorage({ ...original, [childrenKey('local')]: children,
+        [reviewPrefix('local') + attempts[0].id]: attempts[0], [reviewPrefix('local') + attempts[1].id]: attempts[1],
+        [childrenKey('other-account')]: [{ id: 'private', name: 'PRIVATE-PROFILE' }], apiKey: 'PRIVATE-CREDENTIAL',
+        [reviewPrefix('other-account') + 'other-grade']: { ...attempts[0], id: 'other-grade' } });
+    storage.setItem(activeChildKey('local'), 'second');
+    return { storage, original, children, attempts };
+}
+
+test('v2 export restores the entire local family with scoped grades and mistakes, excluding settings and account data', async () => {
+    const { storage, original, children, attempts } = familyRecords();
+    const backup = exportLocalBackup(storage);
+    assert.equal(backup.version, 2);
+    assert.equal(backupSections.vocabulary, vocabularyStorageKey);
+    assert.throws(() => validateBackup(backup), /相容備份檔/);
+    assert.equal(exportBackup(storage).version, 1);
+    const file = JSON.stringify(backup);
+    assert.doesNotMatch(file, /PRIVATE|other-grade|write_practice_/);
+    assert.deepEqual(backupCounts(backup), { books: 1, words: 30, exams: 1, progress: 1, writing: 2,
+        children: 2, attempts: 2, mistakes: 3 });
+    const target = mockStorage({ [childrenKey('other-account')]: ['other-account-entry'] });
+    await restoreBackup(parseBackup(file), readBackupTarget(target), target);
+    assert.equal(readActiveChild(target, 'local'), 'second');
+    assert.deepEqual(readChildren(target, 'local').slice(1), children);
+    assert.deepEqual(readAttempts(target, 'local'), attempts);
+    assert.deepEqual([...recentWrongTerms(attempts, 'room', 'second')], [attempts[1].items[4].word]);
+    assert.equal(target.getItem(childrenKey('other-account')), '["other-account-entry"]');
+    assert.deepEqual(exportLocalBackup(target).writingRecords, original[writingStorageKey]);
+});
+
+test('v3 first write prefers v2 and prevents a late v2 overwrite or an old-family restore from reviving data', async () => {
+    const { storage, original, attempts } = familyRecords();
+    const v2 = { ...original[vocabularyStorageKey], exams: [] };
+    storage.setItem(previousLocalVocabularyStorageKey, JSON.stringify(v2));
+    assert.deepEqual(exportLocalBackup(storage).vocabulary.exams, []);
     assert.equal(storage.getItem(localVocabularyStorageKey), null);
-    let held = false;
-    const getItem = storage.getItem, setItem = storage.setItem;
-    storage.getItem = key => { assert.equal(held, true); return getItem(key); };
-    storage.setItem = (key, value) => {
-        assert.equal(held, true);
-        assert.equal(key, 'write_practice_vocabulary_v2');
-        setItem(key, value);
-    };
-    await restoreLocalBackup(backup, expected, storage, { async request(key, options, operation) {
-        assert.equal(key, 'write_practice_vocabulary_v2');
-        assert.deepEqual(options, { mode: 'exclusive' });
-        held = true;
-        try { return await operation(); } finally { held = false; }
-    } });
-    storage.getItem = getItem;
-    assert.equal(storage.getItem(vocabularyStorageKey), legacy);
-    assert.deepEqual(JSON.parse(storage.getItem(localVocabularyStorageKey)), original[vocabularyStorageKey]);
-});
-
-test('Option A v1 backup restored into v2 stays authoritative after an unlocked old-tab v1 write', async () => {
-    const records = sampleRecords(), storage = mockStorage(records);
-    const legacy = storage.getItem(vocabularyStorageKey);
-    const backup = exportBackup(storage);
-    backup.vocabulary.exams = [];
-    await restoreBackup(parseBackup(JSON.stringify(backup)), readBackupTarget(storage), storage);
-    assert.equal(storage.getItem(vocabularyStorageKey), legacy);
-    const v2 = storage.getItem(localVocabularyStorageKey);
-    assert.deepEqual(JSON.parse(v2), backup.vocabulary);
+    await updateVocabulary(vocabulary => { vocabulary.words = []; }, storage, localLocks);
     const expected = readBackupTarget(storage);
-    storage.setItem(vocabularyStorageKey, JSON.stringify({ books: [], words: [], exams: records[vocabularyStorageKey].exams }));
+    const lateClient = async () => {
+        storage.setItem(previousLocalVocabularyStorageKey, JSON.stringify(original[vocabularyStorageKey]));
+        storage.setItem(writingStorageKey, '{}');
+        storage.setItem(progressStorageKey, '{"activeKey":null,"records":[]}');
+        storage.setItem(childrenKey('local'), '[]');
+        storage.setItem(activeChildKey('local'), 'first');
+        storage.removeItem(reviewPrefix('local') + attempts[0].id);
+    };
+    await localLocks.request(previousLocalVocabularyStorageKey, { mode: 'exclusive' }, lateClient);
+    const saved = exportLocalBackup(storage);
     assert.deepEqual(readBackupTarget(storage), expected);
-    assert.equal(storage.getItem(localVocabularyStorageKey), v2);
-    const exported = exportBackup(storage);
-    assert.deepEqual(exported, { ...backup, exportedAt: exported.exportedAt });
-    // Ignored v1 writes must not invalidate a current v2 restore preview.
-    await restoreBackup(backup, expected, storage);
-    assert.equal(storage.getItem(localVocabularyStorageKey), v2);
+    assert.deepEqual(saved.vocabulary, { ...v2, words: [] });
+    assert.deepEqual(saved.writingRecords, original[writingStorageKey]);
+    assert.deepEqual(saved.teachingProgress, original[progressStorageKey]);
+    assert.equal(saved.activeChildId, 'second');
+    assert.deepEqual(saved.attempts, attempts);
 });
 
-test('Option A failed restore restores the physical v2 destination and never writes legacy v1', async () => {
-    for (const hasV2 of [false, true]) {
-        const records = sampleRecords();
-        const storage = mockStorage({ ...records, ...(hasV2 && { [localVocabularyStorageKey]: records[vocabularyStorageKey] }) });
-        const expected = readBackupTarget(storage);
-        const legacy = storage.getItem(vocabularyStorageKey), previous = storage.getItem(localVocabularyStorageKey);
-        const backup = exportBackup(mockStorage(records));
-        backup.vocabulary = { books: [], words: [], exams: [] };
-        // Vocabulary shrinks (or creates a small v2); writing history grows, so
-        // the space-saving order commits v2 before the injected later failure.
-        backup.writingRecords = { 天: Array.from({ length: 100 }, () => ({ status: 'can_write', at })) };
-        const setItem = storage.setItem;
-        let failed = false, vocabularyWritten = false;
-        storage.setItem = (key, value) => {
-            assert.notEqual(key, 'write_practice_vocabulary_v1');
-            if (key === 'write_practice_vocabulary_v2') vocabularyWritten = true;
-            else if (!failed) {
-                assert.equal(vocabularyWritten, true, 'failure must occur after the v2 write');
-                failed = true;
-                throw new Error('quota after vocabulary write');
-            }
-            return setItem(key, value);
-        };
-        await assert.rejects(restoreBackup(backup, expected, storage), /原有資料已保留/);
-        assert.equal(failed, true);
-        assert.equal(storage.getItem(localVocabularyStorageKey), previous);
-        assert.equal(storage.getItem(vocabularyStorageKey), legacy);
-        assert.deepEqual(readBackupTarget(storage), expected);
-    }
+test('v1 replacement preserves the pre-existing family and refuses to hide its history under absent classes', async () => {
+    const { storage, children, attempts } = familyRecords();
+    const v1 = exportBackup(storage);
+    v1.vocabulary.exams = [];
+    await restoreBackup(v1, readBackupTarget(storage), storage);
+    const saved = exportLocalBackup(storage);
+    assert.deepEqual(saved.children, children);
+    assert.deepEqual(saved.attempts, attempts);
+    assert.equal(saved.activeChildId, 'second');
+    assert.deepEqual(saved.vocabulary.exams, []);
+    const before = readBackupTarget(storage);
+    await assert.rejects(restoreBackup(exportBackup(mockStorage()), before, storage), /缺少本機批改紀錄所屬的班級/);
+    assert.deepEqual(readBackupTarget(storage), before);
+});
+
+test('corrupt or duplicate legacy data fails closed, and a stale legacy selection resolves to the default child', async () => {
+    const { storage, children, attempts } = familyRecords();
+    const backup = exportLocalBackup(storage);
+    storage.setItem(activeChildKey('local'), 'deleted');
+    assert.equal(exportLocalBackup(storage).activeChildId, 'default');
+    const invalid = structuredClone(backup);
+    invalid.attempts.push(attempts[0]);
+    assert.throws(() => parseBackup(JSON.stringify(invalid)), /重複的批改紀錄/);
+    invalid.attempts.pop();
+    invalid.children.push(children[0]);
+    assert.throws(() => parseBackup(JSON.stringify(invalid)), /孩子清單有無效或重複/);
+    invalid.children.pop();
+    invalid.activeChildId = 'deleted';
+    assert.throws(() => parseBackup(JSON.stringify(invalid)), /目前孩子無法對應/);
+    storage.setItem(reviewPrefix('local') + 'broken', '{}');
+    const before = readBackupTarget(storage);
+    assert.throws(() => exportLocalBackup(storage), /識別資料有誤/);
+    await assert.rejects(updateVocabulary(() => assert.fail(), storage, localLocks), /原有資料已保留/);
+    assert.deepEqual(readBackupTarget(storage), before);
+    storage.setItem(localVocabularyStorageKey, '{');
+    assert.throws(() => exportLocalBackup(storage), /無法讀取已儲存/);
+    await restoreBackup(backup, readBackupTarget(storage), storage);
+    assert.deepEqual(exportLocalBackup(storage).attempts, attempts);
+});
+
+test('an intervening family write invalidates the restore preview and a quota failure preserves the active snapshot', async () => {
+    const { storage } = familyRecords();
+    const backup = exportLocalBackup(storage);
+    const before = readBackupTarget(storage);
+    await updateLocalWorkspace(workspace => { workspace.activeChildId = 'first'; }, storage, localLocks);
+    await assert.rejects(restoreBackup(backup, before, storage), /本機資料已變更/);
+    const current = readBackupTarget(storage);
+    storage.setItem = key => {
+        assert.equal(key, localVocabularyStorageKey);
+        throw new Error('simulated quota limit');
+    };
+    await assert.rejects(restoreBackup(backup, current, storage), /原有資料已保留/);
+    assert.deepEqual(readBackupTarget(storage), current);
+    assert.equal(readActiveChild(storage, 'local'), 'first');
+});
+
+test('a queued local grade refuses a change to the selected child or its displayed exam', async () => {
+    const { storage, original, attempts } = familyRecords();
+    const exam = original[vocabularyStorageKey].exams[0];
+    const grade = gradeExam(exam, [1], { id: 'queued-grade', at, childId: 'second' });
+    const queueGrade = () => saveAttempt(storage, 'local', grade, { exam, locks: localLocks });
+
+    const activeChanged = updateLocalWorkspace(workspace => { workspace.activeChildId = 'first'; }, storage, localLocks);
+    const staleChildGrade = queueGrade();
+    await activeChanged;
+    await assert.rejects(staleChildGrade, /其他分頁已更新目前孩子/);
+    assert.deepEqual(readAttempts(storage, 'local'), attempts);
+
+    const backup = exportLocalBackup(storage);
+    backup.activeChildId = 'second';
+    backup.vocabulary.exams[0].seed = 'recovered-exam';
+    // Queue the explicitly confirmed restore before the form's old exam is graded.
+    const restoring = restoreBackup(backup, readBackupTarget(storage), storage);
+    const staleExamGrade = queueGrade();
+    await restoring;
+    await assert.rejects(staleExamGrade, /其他分頁已修改或刪除這份考卷/);
+    assert.deepEqual(readAttempts(storage, 'local'), attempts);
+
+    const currentExam = exportLocalBackup(storage).vocabulary.exams[0];
+    await saveAttempt(storage, 'local', grade, { exam: currentExam, locks: localLocks });
+    assert.equal(readAttempts(storage, 'local').filter(attempt => attempt.id === grade.id).length, 1);
 });

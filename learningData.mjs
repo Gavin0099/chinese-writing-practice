@@ -1,12 +1,17 @@
 import { courseKey, isVerifiedLesson, isWritingStatus, lookupCharacters } from './characterLookup.mjs';
 
 export const curriculumStorageKey = 'write_practice_lookup_curricula';
-export const progressStorageKey = 'write_practice_teaching_progress';
-export const writingStorageKey = 'write_practice_writing_records';
+import { progressStorageKey, readLocalSection, writingStorageKey } from './localWorkspace.mjs';
+export { progressStorageKey, writingStorageKey } from './localWorkspace.mjs';
 
 export function readStoredValue(storage, key) {
     try {
-        return JSON.parse(storage.getItem(key));
+        const readLegacy = () => JSON.parse(storage.getItem(key));
+        if (storage === globalThis.localStorage) {
+            if (key === progressStorageKey) return readLocalSection(storage, 'teachingProgress', readLegacy);
+            if (key === writingStorageKey) return readLocalSection(storage, 'writingRecords', readLegacy);
+        }
+        return readLegacy();
     } catch {
         return null;
     }

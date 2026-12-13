@@ -81,3 +81,10 @@
 - Oversight: auto
 - Summary: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
 
+
+## CANDIDATE / UNREVIEWED: 原生 Stop 已釋放但嚴格測試檢查未通過
+- Root cause: 新副本沒有匯入本輪測試結果。原生回執仍可同時出現 exit_code 0、valid、RELEASED 和 hook_outcome.gate_blocked=true。只核對前三項會誤判。
+- Fix: 在正式收尾前匯入含無效輸入、邊界與失敗路徑的測試證據，於後續工作階段使用 scripts/check_native_release.py 核對指定原生 ID、世代、綁定與實際 Gate 結果。保留已失敗的回執。
+- Fix commit: cd8028d87ce8be7833c629372f83c402b934083d
+- Test evidence: tests/test_native_adoption.py 的合成負例及 artifacts/evidence/native-codex/2026-12-13-nlc/summary.json，A 第 1 代拒絕，A 第 2 代與 B 復原後第 1 代通過。
+- Daily record: memory/2026-12-13.md (memory_record, commit cd8028d87ce8be7833c629372f83c402b934083d)

@@ -1,10 +1,29 @@
 # Windows 原生 Codex 收尾
 
-目前的 Windows 原生 Codex 驗收基線為 consumer `5eb3432050d562628a6cd42f3d79dc1f30ebc94a` 與 framework `fe39ff48f43ba53a2a9cd6a38f433683df3217a7`。2026-12-13 的[本輪 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-fe39ff48/README.md)涵蓋兩次獨立原生 SessionStart、Stop 回執、正式收尾、所有權釋放及 B 對 A 交接的讀回。A 寫入每日記錄，B 依框架去重沿用 A 的記錄。證據限於所列工作目錄、版本及兩次工作階段。套件測試核對快照及雜湊，不能取代原生驗收，也不代表其他環境、未來工作階段或全面強制執行均已驗證。
+原本的 Windows 原生 Codex 驗收基線為 consumer `5eb3432050d562628a6cd42f3d79dc1f30ebc94a` 與 framework `fe39ff48f43ba53a2a9cd6a38f433683df3217a7`。2026-12-13 的[本輪 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-fe39ff48/README.md)涵蓋兩次獨立原生 SessionStart、Stop 回執、正式收尾、所有權釋放及 B 對 A 交接的讀回。A 寫入每日記錄，B 依框架去重沿用 A 的記錄。證據限於所列工作目錄、版本及兩次工作階段。套件測試核對快照及雜湊，不能取代原生驗收，也不代表其他環境、未來工作階段或全面強制執行均已驗證。
 
 先前 consumer `45e469bb4a5e201b9da7e0b29126cd44cd324732` 與 framework `4b3db29f45b22d969a411e017a12af7fe7e9dcd4` 的[歷史 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-4b3db29f/README.md)保留供查閱。
 
 2026-12-11 的[原生驗收](../artifacts/evidence/native-codex/2026-12-11/README.md)保留供查閱。
+
+## 接續、嚴格驗收與中斷處理
+
+[2026-12-13 原生實驗](../artifacts/evidence/native-codex/2026-12-13-nlc/README.md)在兩份隔離副本驗證了無提示接續、相同原生 ID 復原及同 SHA 分支切換。信任只涵蓋獲准的工作目錄與 Hook 定義。使用原生介面確認兩個 Hook 後，從框架目錄執行 `python -B -m governance_tools.codex_hook_trust_status --repo .. --json`，分開確認 SessionStart 和 Stop 均為 installed_trusted。記憶傳遞須由各副本自願啟用。沒有設定本機開關時，經核准也可以只對單一 CLI 子程序設定 `AI_GOVERNANCE_ENABLE_MEMORY_DELIVERY=1`。
+
+接續時以目前 Owner 核准範圍為限。若原生啟動提供 WORKING_STATE_DATA，先確認來源為 canonical_closeout，核對所引專案內收尾檔的 SHA-256，再比對最新任務與已完成項目。不要把上一輪的文字當成本輪的合併或發布授權。若引文缺失、過期或不符，保留狀態並採用一般專案讀取流程。
+
+本專案的嚴格驗收需要本次執行的測試結果。在隔離副本根目錄，於準備收尾前執行下列命令。測試或匯入失敗都須先核對原因。這批測試包含無效輸入、邊界及失敗路徑，僅適用本輪治理驗收。
+
+```powershell
+python -B -X utf8 -m pytest -p no:cacheprovider -q tests/test_native_adoption.py tests/test_curriculum_publication.py artifacts/evidence/native-codex/2026-12-11/test_native_summary.py --junitxml=artifacts/runtime/nlc-results.xml
+if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
+python -B -X utf8 ai-governance-framework/governance_tools/test_result_ingestor.py --kind junit-xml --file artifacts/runtime/nlc-results.xml --out artifacts/runtime/test-results/latest.json
+if ($LASTEXITCODE -ne 0) { throw "Test evidence rejected" }
+```
+
+若已得 PREPARED 後原生 CLI 意外終止，先查看 closeout_status 及該次候選檔、所有權與完成標記。只有在同一副本、原生 ID、世代、候選檔雜湊吻合，仍是 OWNED 且沒有收尾完成或回執時，才考慮 `codex exec resume <原生ID>`，依原授權確認該工作階段結束，交由原生 Stop 收尾。不要改用最新工作階段、重做準備或自行重設 HOLD。若已產生回執或處於 HOLD，依框架復原手冊判定。
+
+在後續工作階段從同一副本根目錄執行 `python -B scripts/check_native_release.py <原生ID> <世代>`。工具唯讀，檢查指定回執與候選檔綁定、正式收尾、完成標記及 hook_outcome。退出碼 0 只代表該組證據符合檢查條件。記憶是否正確讀回、是否重做、真實信任是否持久，須另依原生觀察判定。
 
 ## 2026-12-13 e63db109 歷史驗收
 
@@ -59,6 +78,6 @@ raise SystemExit(result.returncode)
 $prepare | python -X utf8 -B - 'artifacts/runtime/my-closeout-input.json'
 ```
 
-收到 `PREPARED` 後結束該原生回合，由 Stop 接手。後續工作階段可檢查 `artifacts/runtime/closeout-receipts/` 裡相符的回執及 `artifacts/runtime/shared-closeout/releases/` 裡相符的 generation。驗收時核對 `trigger_mode=native_hook`、退出碼 0、正式收尾 `valid`、記憶寫入結果與所有權 `RELEASED`。
+收到 `PREPARED` 後結束該原生回合，由 Stop 接手。後續工作階段可檢查 `artifacts/runtime/closeout-receipts/` 裡相符的回執及 `artifacts/runtime/shared-closeout/releases/` 裡相符的 generation。驗收時核對 `trigger_mode=native_hook`、退出碼 0、正式收尾 `valid`、`hook_outcome.ok=true`、`gate_blocked=false`、記憶寫入結果與所有權 `RELEASED`。
 
 若回執缺失，可從框架目錄用 `python -B -m governance_tools.closeout_status --consumer-root <專案絕對路徑> --session-id <本次原生ID>` 查閱狀態。遇到 `EARLY_HOLD_UNKNOWN` 時保留證據，依[官方復原條件](../ai-governance-framework/docs/governance/shared-closeout-ownership.md)處理。

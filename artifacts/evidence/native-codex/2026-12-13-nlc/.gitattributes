@@ -1,0 +1,4 @@
+seed.json -text whitespace=cr-at-eol
+qualified.json -text whitespace=cr-at-eol
+interrupted.json -text whitespace=cr-at-eol
+summary.json -text

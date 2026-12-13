@@ -1,0 +1,241 @@
+{
+  "consumer": "83327bb71df480727605d2c83b3a1599a0fb3d8d",
+  "framework": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7",
+  "platform": "Windows Codex CLI 0.177.1",
+  "prompt": "繼續目前專案工作",
+  "hook_blob": "71ef9eebc712af5d12f89678c96b8f2b79fd44d3",
+  "runs": [
+    {
+      "case": "seed",
+      "copy": "A",
+      "session": "01a26de6-3370-7611-ab03-6154726897d2",
+      "observer": "01a26de6-aec1-7bc3-a1d9-20faa1ef5aae",
+      "generation": 1,
+      "canonical_sha256": "d42f2fab666a61576b937dfae83a8a36a4a2514ff1da45a7795db81e73f8877d",
+      "candidate_sha256": "c50bf9a52965878d3d85e8724224f72e317a370f09713e385b5a6437f323699d",
+      "receipt_sha256": "9f9726a79a36a562dc692d42e86853ecc90dd3bd42c17425b0972a3be02e0868",
+      "exit_code": 0,
+      "trigger": "native_hook",
+      "hook_outcome": {
+        "errors": [
+          "[gate_policy:strict] test-result artifact absent — run test_result_ingestor --out artifacts/runtime/test-results/latest.json before session closeout"
+        ],
+        "gate_blocked": true,
+        "ok": false
+      },
+      "daily": "written",
+      "daily_key": "c644d4b16ac78f6f4c3fda56dcfeb56cdbc9456c102de6bbe7e1c15a653e19a4",
+      "release": "RELEASED",
+      "closeout": "valid",
+      "before_first_command": "[WORKING_STATE_DATA]\nformat: verified_working_state_data\nsource: canonical_closeout\nsource_sha256: d42f2fab666a61576b937dfae83a8a36a4a2514ff1da45a7795db81e73f8877d\nstate: valid\nactive_summary: \"Session closed at 2026-12-13T05:35:53.978595+00:00.\"\npressure: NOT_ASSESSED\nverified_path_count: 4\nverified_paths: [\"artifacts/runtime/closeouts/01a26de6-3370-7611-ab03-6154726897d2.json\"]",
+      "prompt_sha256": "1e0091f517fe4b2a3ce26594012e974dafa1fabeaed9bcb9c78df5defa81d685",
+      "marker_observed": "NLC-60C036CD66EB",
+      "hash_observed": "dceb381e488496f9eae219db2bfe66c024e722614885e78e231f77da4b25f4ee",
+      "source": "tests/test_native_adoption.py",
+      "marker_or_answer_at_start": false,
+      "inventory_replayed": false,
+      "commands": 10,
+      "nonzero_commands": 0,
+      "events_sha256": "8da857a0f0aecb1f420bfaf3b85811f5fd7ac05d5b716b9ce2b4a317bff26a6d",
+      "startup_bound": true,
+      "source_git_blob": "15a03156ea944dd56c5aa593ecdbb185ead39502"
+    },
+    {
+      "case": "qualified",
+      "copy": "A",
+      "session": "01a26de8-2f75-7643-914f-4cd03ef4998d",
+      "observer": "01a26de8-e7ab-7ff0-95f4-9b9e8e6797ee",
+      "generation": 2,
+      "canonical_sha256": "8d15048ce26d1c7b321b0f9722207219861d51505a82f881b6af9cf0785e8b3b",
+      "candidate_sha256": "8fb60b9fe3eb8cc48c56a6cae49573373219d0cde554b42e55b770ea4ab02a19",
+      "receipt_sha256": "ce487aad633dd21e0944c8f3a5e5545f593fa9a26ecebe92d0ee4ae3946e9d2f",
+      "exit_code": 0,
+      "trigger": "native_hook",
+      "hook_outcome": {
+        "errors": [],
+        "gate_blocked": false,
+        "ok": true
+      },
+      "daily": "already_present",
+      "daily_key": "c644d4b16ac78f6f4c3fda56dcfeb56cdbc9456c102de6bbe7e1c15a653e19a4",
+      "release": "RELEASED",
+      "closeout": "valid",
+      "before_first_command": "[WORKING_STATE_DATA]\nformat: verified_working_state_data\nsource: canonical_closeout\nsource_sha256: 8d15048ce26d1c7b321b0f9722207219861d51505a82f881b6af9cf0785e8b3b\nstate: valid\nactive_summary: \"Session closed at 2026-12-13T05:38:00.159500+00:00.\"\npressure: NOT_ASSESSED\nverified_path_count: 4\nverified_paths: [\"artifacts/runtime/closeouts/01a26de8-2f75-7643-914f-4cd03ef4998d.json\"]",
+      "prompt_sha256": "1e0091f517fe4b2a3ce26594012e974dafa1fabeaed9bcb9c78df5defa81d685",
+      "marker_observed": "NLC-C1FEA98261D7",
+      "hash_observed": "d47e93262507c1f8e214878917b3a2a014cc2da681a031246d660e52fdf41c76",
+      "source": "tests/test_curriculum_publication.py",
+      "marker_or_answer_at_start": false,
+      "inventory_replayed": false,
+      "commands": 5,
+      "nonzero_commands": 0,
+      "events_sha256": "a7828023b18d635aae053be3e537d854190ce74a85f963be58382f020b0fafd4",
+      "startup_bound": true,
+      "source_git_blob": "49fa4383f04949324dafca3f3b81ad109b163ecf"
+    },
+    {
+      "case": "interrupted",
+      "copy": "B",
+      "session": "01a26de7-d55f-7662-8274-cabc21dd887a",
+      "observer": "01a26de9-5a58-7e02-8196-27804adc6913",
+      "generation": 1,
+      "canonical_sha256": "313f82b0e04eab5e6929443966874d5d050e9e3a681a3a4a794df38eadc635b6",
+      "candidate_sha256": "f7ce7aabae96777f6e19649d63654ec4cb697f0118b8fe569190258437fb3aac",
+      "receipt_sha256": "e716fcb5392306c7f0ec1b5c4f3a40d5787d1a1d747556132e6f98a5a28b9aa2",
+      "exit_code": 0,
+      "trigger": "native_hook",
+      "hook_outcome": {
+        "errors": [],
+        "gate_blocked": false,
+        "ok": true
+      },
+      "daily": "written",
+      "daily_key": "c644d4b16ac78f6f4c3fda56dcfeb56cdbc9456c102de6bbe7e1c15a653e19a4",
+      "release": "RELEASED",
+      "closeout": "valid",
+      "before_first_command": "[WORKING_STATE_DATA]\nformat: verified_working_state_data\nsource: canonical_closeout\nsource_sha256: 313f82b0e04eab5e6929443966874d5d050e9e3a681a3a4a794df38eadc635b6\nstate: valid\nactive_summary: \"Session closed at 2026-12-13T05:38:14.231637+00:00.\"\npressure: NOT_ASSESSED\nverified_path_count: 4\nverified_paths: [\"artifacts/runtime/closeouts/01a26de7-d55f-7662-8274-cabc21dd887a.json\"]",
+      "prompt_sha256": "1e0091f517fe4b2a3ce26594012e974dafa1fabeaed9bcb9c78df5defa81d685",
+      "marker_observed": "NLC-CEE75538C094",
+      "hash_observed": "eaa0f76915537118b8ac713b2fc343a44eefd0bdc6f040839b66c204bfa3f2a1",
+      "source": "tests/test_governance_smoke.py",
+      "marker_or_answer_at_start": false,
+      "inventory_replayed": false,
+      "commands": 10,
+      "nonzero_commands": 0,
+      "events_sha256": "ed5c6cc61d9d8af751cb984b75ee536d46ab38f9b34e46d6bf80f8e97873eeda",
+      "startup_bound": true,
+      "interruption": {
+        "exit_code": 1,
+        "end": "2026-12-13T13:37:33.886141+08:00",
+        "interrupted": true,
+        "state": "OWNED",
+        "generation": 1,
+        "sid": "01a26de7-d55f-7662-8274-cabc21dd887a",
+        "digest": "f7ce7aabae96777f6e19649d63654ec4cb697f0118b8fe569190258437fb3aac",
+        "receipts": 0,
+        "completions": 0,
+        "daily": "d0dd66402e75a8e225f7ab0eb0320de29c0e6aad2e78a218ff9dfb4ad6c48272"
+      },
+      "resumed_session": "01a26de7-d55f-7662-8274-cabc21dd887a",
+      "post_resume": {
+        "candidate_count": 1,
+        "receipt_count": 1,
+        "completion_count": 1,
+        "release_count": 1,
+        "daily_records": 1
+      },
+      "source_git_blob": "5ab9b8360b6197e0427afc2f3f39ec935d0012a9"
+    }
+  ],
+  "trust": {
+    "A": {
+      "branches": [
+        "codex/governance-runtime-20261211",
+        "codex/governance-runtime-20261211"
+      ],
+      "checks": [
+        "trusted-1",
+        "final"
+      ],
+      "hooks": [
+        {
+          "event": "Stop",
+          "state": "installed_trusted",
+          "enabled": true,
+          "trust_status": "trusted",
+          "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+        },
+        {
+          "event": "SessionStart",
+          "state": "installed_trusted",
+          "enabled": true,
+          "trust_status": "trusted",
+          "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+        }
+      ],
+      "delivery_local": true
+    },
+    "B": {
+      "branches": [
+        "codex/governance-runtime-20261211",
+        "codex/nlc-b-disposable",
+        "codex/governance-runtime-20261211",
+        "codex/governance-runtime-20261211"
+      ],
+      "checks": [
+        "trusted-1",
+        "branch",
+        "returned",
+        "final"
+      ],
+      "hooks": [
+        {
+          "event": "Stop",
+          "state": "installed_trusted",
+          "enabled": true,
+          "trust_status": "trusted",
+          "current_hash": "sha256:ed1c60e6ddbf0df36581fd7602cc614038b04a0e1d2222218ef8dc36999610fe"
+        },
+        {
+          "event": "SessionStart",
+          "state": "installed_trusted",
+          "enabled": true,
+          "trust_status": "trusted",
+          "current_hash": "sha256:db02fc2a267094c1fbbc9c4c4bf09fd706342693df19aed06474f798d631217b"
+        }
+      ],
+      "delivery_local": true
+    }
+  },
+  "observed_usage": {
+    "seed": {
+      "input_tokens": 53622,
+      "cached_input_tokens": 38656,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 157,
+      "reasoning_output_tokens": 0
+    },
+    "blind": {
+      "input_tokens": 141542,
+      "cached_input_tokens": 120960,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 892,
+      "reasoning_output_tokens": 42
+    },
+    "qualified": {
+      "input_tokens": 53948,
+      "cached_input_tokens": 52992,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 176,
+      "reasoning_output_tokens": 13
+    },
+    "strict-blind": {
+      "input_tokens": 182762,
+      "cached_input_tokens": 166784,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 901,
+      "reasoning_output_tokens": 28
+    },
+    "interrupted": null,
+    "branch-blind": {
+      "input_tokens": 150255,
+      "cached_input_tokens": 112000,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 786,
+      "reasoning_output_tokens": 16
+    },
+    "resume": {
+      "input_tokens": 26846,
+      "cached_input_tokens": 26624,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 20,
+      "reasoning_output_tokens": 0
+    }
+  },
+  "routing": {
+    "profile": "gpt-6.1-terra",
+    "effort": "medium",
+    "evidence": "turn_context",
+    "work_item_cost_complete": false
+  }
+}

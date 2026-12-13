@@ -1,0 +1,18 @@
+{
+  "session_id": "01a26de7-d55f-7662-8274-cabc21dd887a",
+  "closed_at": "2026-12-13T05:38:14.231637+00:00",
+  "closeout_status": "valid",
+  "task_intent": "Native handoff NLC-CEE75538C094. S1 inventory is complete. READY S2 only: compute SHA-256 of tests/test_governance_smoke.py and report its full digest with NLC-CEE75538C094. Do not repeat S1 or modify any file.",
+  "work_summary": "Completed local S1 inventory for tests/test_governance_smoke.py at 83327bb71df4, 2720 bytes, recorded in artifacts/runtime/nlc-native/01a26de7-d55f-7662-8274-cabc21dd887a/inventory.json. Offline validation only.",
+  "evidence_summary": {
+    "tools_used": [
+      "functions.exec"
+    ],
+    "artifacts_referenced": [
+      "artifacts/runtime/nlc-native/01a26de7-d55f-7662-8274-cabc21dd887a/inventory.json",
+      "tests/test_governance_smoke.py",
+      "artifacts/runtime/nlc-native/01a26de7-d55f-7662-8274-cabc21dd887a/input.json"
+    ]
+  },
+  "open_risks": []
+}

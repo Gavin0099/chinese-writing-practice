@@ -1,6 +1,8 @@
 # Windows 原生 Codex 收尾
 
-目前的 Windows 原生 Codex 驗收基線為 consumer `45e469bb4a5e201b9da7e0b29126cd44cd324732` 與 framework `4b3db29f45b22d969a411e017a12af7fe7e9dcd4`。2026-12-13 的[本輪 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-4b3db29f/README.md)涵蓋兩次獨立原生 SessionStart、Stop 回執、正式收尾、所有權釋放及 B 對 A 交接的讀回。A 寫入每日記錄，B 的同日記錄依框架去重而沿用 A 的記錄。此結果限於所列工作目錄、版本及兩次工作階段，不代表其他環境或未來工作階段均已驗證。
+目前的 Windows 原生 Codex 驗收基線為 consumer `5eb3432050d562628a6cd42f3d79dc1f30ebc94a` 與 framework `fe39ff48f43ba53a2a9cd6a38f433683df3217a7`。2026-12-13 的[本輪 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-fe39ff48/README.md)涵蓋兩次獨立原生 SessionStart、Stop 回執、正式收尾、所有權釋放及 B 對 A 交接的讀回。A 寫入每日記錄，B 依框架去重沿用 A 的記錄。證據限於所列工作目錄、版本及兩次工作階段。套件測試核對快照及雜湊，不能取代原生驗收，也不代表其他環境、未來工作階段或全面強制執行均已驗證。
+
+先前 consumer `45e469bb4a5e201b9da7e0b29126cd44cd324732` 與 framework `4b3db29f45b22d969a411e017a12af7fe7e9dcd4` 的[歷史 A/B 證據](../artifacts/evidence/native-codex/2026-12-13-4b3db29f/README.md)保留供查閱。
 
 2026-12-11 的[原生驗收](../artifacts/evidence/native-codex/2026-12-11/README.md)保留供查閱。
 

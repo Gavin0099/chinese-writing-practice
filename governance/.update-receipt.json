@@ -1,16 +1,16 @@
 {
   "receipt_version": "0.1",
   "receipt_type": "ai_governance_update",
-  "tool": "external_governance_submodule_updater",
+  "tool": "f7_full_update",
   "tool_mode": "apply",
-  "repo_root": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice",
-  "framework_root": "C:\\Users\\reiko\\.codex\\worktrees\\cwp-f7-e63db109\\chinese-writing-practice\\ai-governance-framework",
+  "repo_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice",
+  "framework_root": "E:\\BackUp\\Git_EE\\chinese-writing-practice\\ai-governance-framework",
   "framework_before": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7",
-  "framework_after": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7",
-  "lock_adopted_commit": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7",
+  "framework_after": "502607603ebfb7b0ca79f36a23f14c573e7192d3",
+  "lock_adopted_commit": "502607603ebfb7b0ca79f36a23f14c573e7192d3",
   "lock_matches_checkout": true,
-  "update_status": "already_current",
-  "generated_at_utc": "2026-12-13T04:48:51Z",
+  "update_status": "partially_updated",
+  "generated_at_utc": "2026-12-21T06:10:49Z",
   "claim_boundary": [
     "receipt is review evidence, not proof",
     "no fetch truth is implied unless explicitly recorded",
@@ -30,6 +30,6 @@
     "target_source": "fresh_remote_fetch_head",
     "target_fresh_upstream_verified": true,
     "target_claim_boundary": "fresh upstream target verified; already_current/updated claims are allowed",
-    "target_head": "fe39ff48f43ba53a2a9cd6a38f433683df3217a7"
+    "target_head": "502607603ebfb7b0ca79f36a23f14c573e7192d3"
   }
 }

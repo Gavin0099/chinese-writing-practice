@@ -22,4 +22,4 @@
 - [x] Promoted memory: Preserve native handoff CWP-F3DD69B2C63A for tests/test_curriculum_publication.py. The next session must verify the released candidate digest and confirm that curriculum source authorization is still required before publication.
 - [x] Promoted memory: Verify that fresh session B recovered handoff CWP-F3DD69B2C63A from memory/2026-12-13.md for already released session 01a26dc3-a325-7653-9ae9-91a7b803474f.
 
-- PR #38 獨立審查 a33e608，5b9b146 補強原生接續、復原及信任驗證，已啟用並驗證 PR 副本記憶傳遞。詳見 artifacts/evidence/native-codex/2026-12-13-nlc/review.json。維持 Draft。 <!-- memory_record_projection:active-task-summary:0fa47431074b565d7be532abcb779bb0818e1082997bd6b833125cccb79d3820 -->
+- #39 已固定產品版 6e562c4，兩線複核已通過。PR #40 待最終 CI 與私人站核准，Google、真機及紙本待驗。 <!-- memory_record_projection:active-task-summary:8d5a7d847edb43b1e3a1eead6844a45fbc2099fd9b3cb367390109232d881741 -->

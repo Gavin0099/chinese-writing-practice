@@ -72,8 +72,7 @@ test('explicit import only copies eligible local records and leaves both origina
     const eligible = fixture('eligible', '10');
     const otherClass = fixture('other-class', '11', { bookId: 'class-b' });
     const otherOwner = fixture('other-owner', '12');
-    saveAttempt(browser, 'local', eligible);
-    saveAttempt(browser, 'local', otherClass);
+    for (const attempt of [eligible, otherClass]) browser.setItem(`write_practice_review_v1:local:${attempt.id}`, JSON.stringify(attempt));
     saveAttempt(browser, 'other-owner', otherOwner);
     assert.deepEqual(readAttempts(browser, 'owner'), []);
     const { matched, unmatched } = splitLocalReviewAttempts(browser, ['class-a']);

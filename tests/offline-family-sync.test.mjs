@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { backupSections } from '../backupData.mjs';
+import { createOfflineRetry } from '../cloudStorage.mjs';
 import { openOfflineFamilyStorage } from '../offlineFamilySync.mjs';
 
 const when = '2026-11-24T07:00:00.000Z';
@@ -122,6 +123,7 @@ for (const [label, conflict] of [['HTTP 409', { status: 409 }], ['PT409', { code
         const first = practice('天');
         await edit(family, first);
         await edit(family, words, vocabulary);
+        f.readWith(() => ({ revision: 4, backup: backup(first, { vocabulary: words }) }));
         f.saveWith(() => conflict);
         f.advance(100);
         const result = await family.sync();
@@ -478,4 +480,133 @@ test('BroadcastChannel background reload still blocks stale same-section write u
 
     await tabA.close();
     await tabB.close();
+});
+
+test('lost acknowledgment and a reopened queue confirm the existing write before sending later edits', async t => {
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.parse(when) });
+    const f = fixture();
+    const first = practice('天');
+    const serverTime = '2026-11-24T07:00:01.234Z';
+    let remote = { revision: 3, backup: backup() };
+    let commits = 0;
+    let verificationReads = 0;
+    f.readWith(() => {
+        if (remote.revision === 4 && ++verificationReads === 1) throw unavailable();
+        return remote;
+    });
+    f.saveWith(({ expectedRevision, backup: proposed }) => {
+        if (expectedRevision !== remote.revision) return { status: 409, code: 'PT409' };
+        remote = {
+            revision: remote.revision + 1,
+            backup: { ...proposed, exportedAt: serverTime }
+        };
+        commits++;
+        if (commits === 1) throw unavailable();
+        return { revision: remote.revision };
+    });
+
+    let family = await f.open();
+    const initial = await edit(family, first);
+    assert.equal(initial.status, 'queued');
+    assert.deepEqual(await edit(family, words, vocabulary), initial);
+    assert.equal(commits, 1);
+    await family.close();
+
+    family = await f.open();
+    let automaticSync;
+    const retry = createOfflineRetry(() => { automaticSync = family.sync(); });
+    const advance = milliseconds => {
+        f.advance(milliseconds);
+        t.mock.timers.tick(milliseconds);
+    };
+    try {
+        retry.update(await family.sync());
+        advance(99);
+        assert.equal(automaticSync, undefined);
+        const manual = await family.sync();
+        assert.deepEqual(manual, initial);
+        retry.update(manual);
+        assert.equal(f.writes.length, 1);
+        advance(1);
+        const unconfirmed = await automaticSync;
+        assert.deepEqual(unconfirmed, { status: 'queued', revision: 3, nextRetryAt: initial.nextRetryAt + 200 });
+        assert.equal(commits, 1);
+        assert.equal(family.conflictDraft, null);
+        retry.update(unconfirmed);
+        advance(200);
+        assert.deepEqual(await automaticSync, { status: 'synced', revision: 5 });
+        assert.deepEqual(f.writes.map(({ id, expectedRevision }) => [id, expectedRevision]),
+            [['edit-1', 3], ['edit-1', 3], ['edit-1', 3], ['edit-2', 4]]);
+        assert.equal(commits, 2);
+        assert.deepEqual(remote.backup.writingRecords, first);
+        assert.deepEqual(remote.backup.vocabulary, words);
+        assert.equal(family.conflictDraft, null);
+        const saved = JSON.parse(f.records.values().next().value);
+        assert.equal(saved.confirmed.revision, 5);
+        assert.deepEqual(saved.queue.pending, []);
+    } finally {
+        retry.stop();
+        await family.close();
+    }
+});
+
+test('an interrupted local acknowledgement still reconciles an operation with no saved retry count', async () => {
+    const f = fixture();
+    let remote = { revision: 3, backup: backup() };
+    let commits = 0;
+    f.readWith(() => remote);
+    f.saveWith(({ expectedRevision, backup: proposed }) => {
+        if (expectedRevision !== remote.revision) return { status: 409 };
+        remote = { revision: 4, backup: proposed };
+        commits++;
+        f.failWrite(new Error('Could not persist acknowledgment'));
+        return { revision: 4 };
+    });
+
+    let family = await f.open();
+    await assert.rejects(edit(family, practice('天')), /Could not persist acknowledgment/);
+    const saved = JSON.parse(f.records.values().next().value);
+    assert.equal(saved.queue.pending[0].retryCount, 0);
+    await family.close();
+
+    family = await f.open();
+    try {
+        assert.deepEqual(await family.sync(), { status: 'synced', revision: 4 });
+        assert.equal(commits, 1);
+        assert.deepEqual(section(family), practice('天'));
+    } finally {
+        await family.close();
+    }
+});
+
+test('a matching backup at a later revision stays in conflict and a stale decision cannot clear it', async () => {
+    const f = fixture();
+    let remote = { revision: 3, backup: backup() };
+    const first = practice('天');
+    f.readWith(() => remote);
+    f.saveWith(() => {
+        remote = { revision: 5, backup: backup(first) };
+        return { status: 409 };
+    });
+
+    let family = await f.open();
+    try {
+        const conflicted = await edit(family, first);
+        assert.equal(conflicted.status, 'conflict');
+        assert.ok(conflicted.conflictDraft);
+        assert.deepEqual(await family.readLatest(), remote);
+        remote = { revision: 6, backup: backup(practice('地')) };
+        await assert.rejects(family.resolveConflict({
+            action: 'requeue', expectedConflictId: conflicted.conflictDraft.id, latestRevision: 5
+        }), /revision changed/);
+        await family.close();
+
+        family = await f.open();
+        assert.deepEqual(family.conflictDraft.payload.writingRecords, first);
+        assert.deepEqual(await family.readLatest(), remote);
+        assert.equal((await family.sync()).status, 'conflict');
+        assert.equal(f.writes.length, 1);
+    } finally {
+        await family.close();
+    }
 });

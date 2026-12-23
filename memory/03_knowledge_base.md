@@ -95,3 +95,31 @@
 - Fix commit: 5b9b146db08b0caa29502a98b5ae6bc8e6ab1a62
 - Test evidence: artifacts/evidence/test-results/pr38-5b9b146-review.json，25 項通過，含不一致的雜湊、來源與信任負例。實際回執 8 份通過，A 第 1 代仍拒絕，見 artifacts/evidence/native-codex/2026-12-13-nlc/review.json。
 - Daily record: memory/2026-12-13.md (memory_record, commit 5b9b146db08b0caa29502a98b5ae6bc8e6ab1a62)
+
+## CANDIDATE / UNREVIEWED: 舊預覽和並行刪卷
+- Root cause: 修改教材未使已產生的輸出失效，並行刪除可能各自使用過期快照。
+- Fix: 修改後阻止舊預覽輸出，序列化並行修改並核對版本。
+- Fix commit: 2f3c9d051b61a1e70ccbff9e6e3f081851343e94
+- Test evidence: work/tickets/release-stabilization.md
+- Daily record: memory/2026-12-13.md (memory_record, commit 2f3c9d051b61a1e70ccbff9e6e3f081851343e94)
+
+## CANDIDATE / UNREVIEWED: 跨版本寫入及家庭資料還原
+- Root cause: 舊分頁寫同一鍵時無法遵守新鎖，舊備份只涵蓋部分家庭資料。
+- Fix: 獨立 v3 快照統一寫入，v2 完整家庭備份，v1 不取代孩子及批改。
+- Fix commit: f5727d6c185378b0eee5d1184584c00df9de33d5
+- Test evidence: artifacts/evidence/test-results/product39-f5727d6-chrome.json
+- Daily record: memory/2026-12-13.md (memory_record, commit f5727d6c185378b0eee5d1184584c00df9de33d5)
+
+## CANDIDATE / UNREVIEWED: 離線重送判斷
+- Root cause: 只看 error 內的狀態可能忽略回應頂層的 HTTP 狀態。
+- Fix: 將回應狀態帶入分類，區分暫時錯誤與衝突。
+- Fix commit: b32baf7635b6f19805eddd7533d3833260a82db3
+- Test evidence: tests/cloud-offline-retry.test.mjs，GitHub Actions 49095339493、49095339516
+- Daily record: memory/2026-12-13.md (memory_record, commit b32baf7635b6f19805eddd7533d3833260a82db3)
+
+## CANDIDATE / UNREVIEWED: 切課後沿用舊稿與批改提示
+- Root cause: 切課未清除前一份草稿，還原缺原班級的舊批改時缺少可見提示。
+- Fix: 換課重設草稿，同課重繪保留正確選取，匯入前後說明缺少關聯的批改，保留歷史。
+- Fix commit: 6e562c4e67606dfb705955eebe0e8ad9437fce76
+- Test evidence: artifacts/evidence/test-results/product39-6e562c4-chrome.json
+- Daily record: memory/2026-12-13.md (memory_record, commit 6e562c4e67606dfb705955eebe0e8ad9437fce76)

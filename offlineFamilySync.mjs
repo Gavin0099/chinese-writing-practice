@@ -1,6 +1,6 @@
 import { backupSections, validateBackup } from './backupData.mjs';
 import { createIndexedDbQueueStorage } from './indexedDbQueueStorage.mjs';
-import { createOfflineQueue } from './offlineQueue.mjs';
+import { createOfflineQueue, isOfflineWriteConflict } from './offlineQueue.mjs';
 
 const sections = new Map(Object.entries(backupSections).map(([section, key]) => [key, section]));
 const isRevision = value => Number.isSafeInteger(value) && value >= 0;
@@ -183,8 +183,18 @@ export async function openOfflineFamilyStorage({
         try {
             return await queue.flush(async ({ id, expectedRevision, payload }) => {
                 requireOpen();
-                const result = await saveBackup({ ownerId, id, expectedRevision, backup: structuredClone(payload) });
+                let result;
+                try {
+                    result = await saveBackup({ ownerId, id, expectedRevision, backup: structuredClone(payload) });
+                } catch (error) {
+                    if (!isOfflineWriteConflict(error)) throw error;
+                    result = error;
+                }
                 requireOpen();
+                if (isOfflineWriteConflict(result)) {
+                    if (expectedRevision !== record.confirmed.revision) return result;
+                    return (await checkConflictingWrite(expectedRevision, payload)) ?? result;
+                }
                 // The queue validates the acknowledgment before invoking its storage adapter.
                 if (result?.revision === expectedRevision + 1 && result.revision > record.confirmed.revision) {
                     nextConfirmed = { revision: result.revision, backup: payload };
@@ -194,6 +204,22 @@ export async function openOfflineFamilyStorage({
         } finally {
             nextConfirmed = undefined;
         }
+    }
+
+    async function checkConflictingWrite(expectedRevision, payload) {
+        let latest;
+        try {
+            latest = await fetchLatest();
+        } catch (error) {
+            requireOpen();
+            // A temporary read failure leaves the original conditional write pending.
+            return isUnavailable(error) ? { retryable: true } : null;
+        }
+        // The cloud supplies its own exportedAt. Confirm only the next revision with identical data.
+        if (latest.revision !== expectedRevision + 1 || [...sections.values()].some(section =>
+            canonicalJson(latest.backup[section]) !== canonicalJson(payload[section]))) return null;
+        nextConfirmed = latest;
+        return { revision: latest.revision };
     }
 
     async function refresh() {

@@ -1,14 +1,16 @@
-export const vocabularyStorageKey = 'write_practice_vocabulary_v1';
-export const localVocabularyStorageKey = 'write_practice_vocabulary_v2';
-export const legacyLocalVocabularyStorageKey = 'write_practice_vocabulary_v1';
+import { decodeWorkspace, localVocabularyStorageKey, readLegacyVocabularyRaw, vocabularyStorageKey } from './localWorkspace.mjs';
+import { updateLocalWorkspace } from './backupData.mjs';
+export { legacyLocalVocabularyStorageKey, localVocabularyStorageKey, previousLocalVocabularyStorageKey,
+    vocabularyStorageKey } from './localWorkspace.mjs';
+
 const han = /^\p{Script=Han}{1,10}$/u;
 const zhuyin = /^(?:˙[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?|[ㄅ-ㄙ]?[ㄧ-ㄩ]?[ㄚ-ㄦ]?[ˊˇˋ˙]?)$/u;
 const explicitFirstTone = /([ㄅ-ㄩ])[\u00af\u02c9\u0304\uffe3]$/u;
 
-// Reads never migrate. Once v2 exists, even invalid v2 must not revive legacy data.
+// The first successful write makes the snapshot authoritative for all local sections.
 export function readLocalVocabularyRaw(storage = localStorage) {
     const raw = storage.getItem(localVocabularyStorageKey);
-    return raw === null ? storage.getItem(legacyLocalVocabularyStorageKey) : raw;
+    return raw === null ? readLegacyVocabularyRaw(storage) : JSON.stringify(decodeWorkspace(raw).vocabulary);
 }
 
 export function readVocabulary(storage = localStorage, { local = true } = {}) {
@@ -26,22 +28,93 @@ export function readVocabulary(storage = localStorage, { local = true } = {}) {
     return data;
 }
 
+// Chrome can grant the next Web Lock before that renderer observes the last
+// localStorage write. Keep a transient digest in the origin's LockManager, not
+// in the vocabulary or backup. The marker holds no words, IDs or answers.
+const markerPrefix = localVocabularyStorageKey + ':written:';
+let releaseOwnMarker;
+
+async function markerName(raw) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return markerPrefix + Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function waitForLocalWrite(storage, locks) {
+    const deadline = performance.now() + 1000;
+    while (true) {
+        const { held } = await locks.query();
+        const markers = held.filter(lock => lock.name.startsWith(markerPrefix));
+        if (!markers.length) return;
+        const raw = storage.getItem(localVocabularyStorageKey);
+        if (raw !== null && markers.every(lock => lock.name === markers[0].name) &&
+            await markerName(raw) === markers[0].name) return;
+        // Give storage events a chance to arrive. A timeout never grants permission to write.
+        if (performance.now() >= deadline) {
+            throw new Error('另一分頁的詞庫變更尚未同步。本次未寫入，請重新載入後再試。');
+        }
+        await new Promise(resolve => setTimeout(resolve, 20));
+    }
+}
+
+async function publishLocalWrite(locks, storage, next, write) {
+    const marker = await markerName(next);
+    // Acquire before changing storage. A failed write leaves the preceding
+    // marker in place, including when a backup restore rolls back.
+    return new Promise((resolve, reject) => {
+        locks.request(marker, { mode: 'shared' }, () => {
+            const result = write();
+            releaseOwnMarker?.();
+            const held = new Promise(release => {
+                function changed(event) {
+                    if (event.storageArea === storage && (event.key === null ||
+                        (event.key === localVocabularyStorageKey && storage.getItem(event.key) !== next))) finish();
+                }
+                // A normal navigation still has a live document during pagehide.
+                // Let document destruction release its Web Locks. Only a page
+                // entering the back/forward cache needs an explicit release.
+                function suspend(event) {
+                    if (event.persisted) finish();
+                }
+                function finish() {
+                    window.removeEventListener('storage', changed);
+                    window.removeEventListener('pagehide', suspend);
+                    releaseOwnMarker = undefined;
+                    release();
+                }
+                releaseOwnMarker = finish;
+                window.addEventListener('storage', changed);
+                window.addEventListener('pagehide', suspend);
+            });
+            resolve(result);
+            return held;
+        }).catch(reject);
+    });
+}
+
 // All local writers (including restore and review exams) share this origin lock.
 // Never fall back to an unprotected whole-collection overwrite.
-export async function withLocalVocabularyLock(operation, locks = globalThis.navigator?.locks) {
+export async function withLocalVocabularyLock(operation, locks = globalThis.navigator?.locks, storage = globalThis.localStorage) {
     if (typeof locks?.request !== 'function') {
         throw new Error('此瀏覽器無法安全協調多分頁儲存（需要 Web Locks）。本次未寫入；請改用支援 Web Locks 的瀏覽器並以 HTTPS 或 localhost 開啟網站。');
     }
-    return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, operation);
+    // In-memory storage adapters have no other renderer or storage events.
+    if (storage !== globalThis.localStorage || !globalThis.window) {
+        return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, () => operation((_, write) => write()));
+    }
+    if (typeof locks.query !== 'function' || !globalThis.crypto?.subtle) {
+        throw new Error('此瀏覽器無法確認其他分頁的詞庫版本。本次未寫入。');
+    }
+    return locks.request(localVocabularyStorageKey, { mode: 'exclusive' }, async () => {
+        await waitForLocalWrite(storage, locks);
+        return operation((next, write) => publishLocalWrite(locks, storage, next, write));
+    });
 }
 
 export async function updateVocabulary(update, storage = localStorage, locks = globalThis.navigator?.locks) {
-    return withLocalVocabularyLock(() => {
-        const data = readVocabulary(storage);
-        update(data);
-        storage.setItem(localVocabularyStorageKey, JSON.stringify(data));
-        return data;
-    }, locks);
+    return updateLocalWorkspace(workspace => {
+        update(workspace.vocabulary, workspace);
+        return workspace.vocabulary;
+    }, storage, locks);
 }
 
 const integerIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;

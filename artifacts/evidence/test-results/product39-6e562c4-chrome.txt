@@ -1,0 +1,9 @@
+Browser 158.0.8127.108
+127.0.0.1 - - [13/Dec/2026 17:58:26] code 404, message File not found
+Worksheet pagination, grids, mobile width and invalidation passed
+Lesson switches and repeated previews preserved the correct draft
+Ten paired deletions retained, v1/v2 late writes isolated
+Two-child grading, v2 round trip, v1 preservation, stale preview and quota failure passed
+IndexedDB and controlled RPC: offline passed
+IndexedDB and controlled RPC: lost-response passed
+IndexedDB and controlled RPC: conflict passed

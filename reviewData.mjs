@@ -1,5 +1,7 @@
 import { makeExam, questionKey, questionPool } from './examData.mjs';
 import { makeWord } from './vocabularyData.mjs';
+import { updateLocalWorkspace } from './backupData.mjs';
+import { activeChildKey, childrenKey, localOwner, readLegacyAttemptTarget, readLocalSection, reviewPrefix } from './localWorkspace.mjs';
 
 export const defaultChildId = 'default';
 const childIdPattern = /^[\w-]{1,64}$/;
@@ -14,7 +16,7 @@ export function normalizeChildId(childId) {
 
 export function validateAttempt(attempt) {
     if (typeof attempt?.id !== 'string' || !/^[\w-]+$/.test(attempt.id) ||
-        typeof attempt.bookId !== 'string' || !attempt.bookId || !Number.isFinite(Date.parse(attempt.at)) ||
+        typeof attempt.bookId !== 'string' || !attempt.bookId || typeof attempt.at !== 'string' || !Number.isFinite(Date.parse(attempt.at)) ||
         !['exam', 'paper'].includes(attempt.source) ||
         (attempt.source === 'exam' && (typeof attempt.examId !== 'string' || !attempt.examId)) ||
         !Array.isArray(attempt.items) || !attempt.items.length || attempt.items.length > 60) {
@@ -22,7 +24,9 @@ export function validateAttempt(attempt) {
     }
     const normalizedChild = attempt.childId === undefined ? defaultChildId : normalizeChildId(attempt.childId);
     const items = attempt.items.map(item => {
-        if (typeof item?.wrong !== 'boolean' || !Array.isArray(item.pronunciation) || !Array.isArray(item.blanks)) {
+        if (typeof item?.wrong !== 'boolean' || !Array.isArray(item.pronunciation) ||
+            !item.pronunciation.every(value => typeof value === 'string') || !Array.isArray(item.blanks) ||
+            new Set(item.blanks).size !== item.blanks.length) {
             throw new Error('這筆作答紀錄的題目資料不完整。');
         }
         const word = makeWord({ ...item, bookId: attempt.bookId, pronunciation: item.pronunciation.join(' '), confirmed: true });
@@ -48,80 +52,135 @@ export function recordPaperWord(word, { id, at, childId }) {
     return validateAttempt({ id, at, childId, bookId: word.bookId, source: 'paper', items: [{ ...word, wrong: true }] });
 }
 
-const reviewPrefix = owner => `write_practice_review_v1:${encodeURIComponent(owner)}:`;
-const childrenKey = owner => `write_practice_children_v1:${encodeURIComponent(owner)}`;
-const activeChildKey = owner => `write_practice_active_child_v1:${encodeURIComponent(owner)}`;
 export const compareAttempts = (a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id);
+
+export function validateChildren(entries) {
+    if (!Array.isArray(entries)) throw new Error('孩子清單格式有誤。');
+    const ids = new Set([defaultChildId]);
+    return entries.map(entry => {
+        const id = normalizeChildId(entry?.id);
+        const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
+        if (!name || name.length > 20 || ids.has(id)) throw new Error('孩子清單有無效或重複的資料。');
+        ids.add(id);
+        return { id, name };
+    });
+}
+
+function legacyChildren(storage, owner) {
+    const raw = storage.getItem(childrenKey(owner));
+    return raw === null ? [] : JSON.parse(raw);
+}
 
 export function readChildren(storage, owner, attempts = []) {
     const byId = new Map([[defaultChildId, { id: defaultChildId, name: '預設孩子' }]]);
-    try {
-        const raw = storage?.getItem?.(childrenKey(owner));
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-                for (const entry of parsed) {
-                    if (typeof entry?.id === 'string' && childIdPattern.test(entry.id) &&
-                        typeof entry?.name === 'string' && entry.name.trim()) {
-                        byId.set(entry.id, { id: entry.id, name: entry.name.trim().slice(0, 20) });
-                    }
+    if (owner === localOwner) {
+        const entries = readLocalSection(storage, 'children', () => legacyChildren(storage, owner));
+        for (const entry of validateChildren(entries)) byId.set(entry.id, entry);
+    } else {
+        try {
+            for (const entry of legacyChildren(storage, owner)) {
+                if (typeof entry?.id === 'string' && childIdPattern.test(entry.id) &&
+                    typeof entry?.name === 'string' && entry.name.trim()) {
+                    byId.set(entry.id, { id: entry.id, name: entry.name.trim().slice(0, 20) });
                 }
             }
+        } catch {
+            // A damaged cached account profile list can be rebuilt from attempts.
         }
-    } catch {
-        // Malformed local profile list falls back to default child without losing attempts.
     }
     for (const attempt of attempts) {
         const cid = normalizeChildId(attempt?.childId);
-        if (!byId.has(cid)) {
-            byId.set(cid, { id: cid, name: `孩子 ${cid.slice(0, 8)}` });
-        }
+        if (!byId.has(cid)) byId.set(cid, { id: cid, name: `孩子 ${cid.slice(0, 8)}` });
     }
     return [...byId.values()];
 }
 
-export function saveChild(storage, owner, { id, name }) {
+export function saveChild(storage, owner, { id, name }, { select = false } = {}) {
     const normalizedId = normalizeChildId(id);
     if (normalizedId === defaultChildId) throw new Error('不能覆寫預設孩子識別碼。');
     const cleanName = typeof name === 'string' ? name.trim() : '';
     if (!cleanName || cleanName.length > 20) throw new Error('請輸入 1 至 20 字的孩子名稱。');
+    const child = { id: normalizedId, name: cleanName };
+    const updated = entries => [...entries.filter(entry => entry.id !== normalizedId), child];
+    if (owner === localOwner) {
+        return updateLocalWorkspace(workspace => {
+            workspace.children = updated(workspace.children);
+            if (select) workspace.activeChildId = child.id;
+            return child;
+        }, storage);
+    }
     const existing = readChildren(storage, owner).filter(entry => entry.id !== defaultChildId);
-    const updated = [...existing.filter(entry => entry.id !== normalizedId), { id: normalizedId, name: cleanName }];
-    storage.setItem(childrenKey(owner), JSON.stringify(updated));
-    return { id: normalizedId, name: cleanName };
+    storage.setItem(childrenKey(owner), JSON.stringify(updated(existing)));
+    if (select) saveActiveChild(storage, owner, child.id);
+    return child;
 }
 
-export function readActiveChild(storage, owner) {
+export function readActiveChild(storage, owner, attempts = []) {
+    if (owner === localOwner) {
+        const saved = readLocalSection(storage, 'activeChildId', () => storage.getItem(activeChildKey(owner)));
+        const id = normalizeChildId(saved);
+        return readChildren(storage, owner, attempts).some(child => child.id === id) ? id : defaultChildId;
+    }
     try {
-        const saved = storage?.getItem?.(activeChildKey(owner));
-        return saved ? normalizeChildId(saved) : defaultChildId;
+        return normalizeChildId(storage.getItem(activeChildKey(owner)));
     } catch {
         return defaultChildId;
     }
 }
 
+function requireChild(workspace, id) {
+    if (id !== defaultChildId && !workspace.children.some(child => child.id === id)) {
+        throw new Error('這個孩子已不在目前的清單中，請重新載入後選擇孩子。');
+    }
+}
+
+export function requireLocalReviewContext(workspace, childId, bookId, exam) {
+    requireChild(workspace, childId);
+    if (childId !== workspace.activeChildId || !workspace.vocabulary.books.some(book => book.id === bookId)) {
+        throw new Error('其他分頁已更新目前孩子或班級。請重新載入，核對內容後再操作。');
+    }
+    if (exam) {
+        const saved = workspace.vocabulary.exams.find(record => record.id === exam.id);
+        if (JSON.stringify(saved) !== JSON.stringify(exam)) {
+            throw new Error('其他分頁已修改或刪除這份考卷。請重新載入，核對考卷後再批改。');
+        }
+    }
+}
+
 export function saveActiveChild(storage, owner, childId) {
     const normalized = normalizeChildId(childId);
-    storage?.setItem?.(activeChildKey(owner), normalized);
+    if (owner === localOwner) {
+        return updateLocalWorkspace(workspace => {
+            requireChild(workspace, normalized);
+            workspace.activeChildId = normalized;
+            return normalized;
+        }, storage);
+    }
+    storage.setItem(activeChildKey(owner), normalized);
     return normalized;
 }
 
 export function readAttempts(storage, owner) {
-    const prefix = reviewPrefix(owner);
-    const records = [];
-    for (let index = 0; index < storage.length; index++) {
-        const key = storage.key(index);
-        if (key?.startsWith(prefix)) {
-            const value = validateAttempt(JSON.parse(storage.getItem(key)));
-            if (key !== prefix + value.id) throw new Error('這筆錯題紀錄的識別資料有誤。');
-            records.push(value);
-        }
-    }
+    const readLegacy = () => readLegacyAttemptTarget(storage, owner).map(([id, raw]) => {
+        const value = validateAttempt(JSON.parse(raw));
+        if (id !== value.id) throw new Error('這筆錯題紀錄的識別資料有誤。');
+        return value;
+    });
+    const records = owner === localOwner ? readLocalSection(storage, 'attempts', readLegacy).map(validateAttempt) : readLegacy();
+    if (new Set(records.map(attempt => attempt.id)).size !== records.length) throw new Error('有重複的批改紀錄。');
     return records.sort(compareAttempts);
 }
 
-export function saveAttempt(storage, owner, attempt) {
+export function saveAttempt(storage, owner, attempt, { exam, locks } = {}) {
     const value = validateAttempt(attempt);
+    if (owner === localOwner) {
+        return updateLocalWorkspace(workspace => {
+            requireLocalReviewContext(workspace, normalizeChildId(value.childId), value.bookId, exam);
+            if (workspace.attempts.some(existing => existing.id === value.id)) throw new Error('這次批改已記錄。');
+            workspace.attempts.push(value);
+            return value;
+        }, storage, locks);
+    }
     const key = reviewPrefix(owner) + value.id;
     if (storage.getItem(key) !== null) throw new Error('這次批改已記錄。');
     storage.setItem(key, JSON.stringify(value));

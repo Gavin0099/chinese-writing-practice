@@ -40,6 +40,16 @@ test('published worksheet records include checked Taiwan counts and exclude know
     assert.equal(characters.飾.sourceAdjustment.shortHorizontalPlacement.otherTwelvePathsLiteralEqual, true);
 });
 
+test('木 keeps the four original Taiwan strokes in order for custom sheets', () => {
+    const wood = characters.木;
+    assert.equal(wood.sourcePath, 'svgsZhHant/26408.svg');
+    assert.equal(wood.strokeCount, 4);
+    assert.equal(wood.strokes.length, 4);
+    // Original d attributes of z26408d1..4, joined with LF (source in stroke-data/README.md).
+    assert.equal(createHash('sha256').update(wood.strokes.join('\n')).digest('hex'),
+        '52f6ff2e135f9c2d27e4afe09f56bea1177b9c56c7e72ff687edec7a25481da5');
+});
+
 test('published index counts preserve the separate worksheet demonstration steps', () => {
     const examples = { 被: 11, 初: 8, 裡: 13, 裙: 13, 襬: 21, 懂: 17, 袂: 10, 祖: 10, 袍: 11 };
     for (const [char, count] of Object.entries(examples)) {

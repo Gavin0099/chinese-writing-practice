@@ -12,6 +12,22 @@ export function formatCloudSaveNotice(outcome) {
     return outcome?.status === 'queued' ? '已暫存於本機，待連線後同步' : '已同步';
 }
 
+// One timer per page; every outcome replaces the previous retry decision.
+export function createOfflineRetry(sync, { now = Date.now, schedule = setTimeout, cancel = clearTimeout } = {}) {
+    let timer;
+    let stopped = false;
+    const clear = () => { if (timer !== undefined) cancel(timer); timer = undefined; };
+    return {
+        update(outcome) {
+            clear();
+            if (stopped || outcome?.status !== 'queued' || !Number.isFinite(outcome.nextRetryAt)) return;
+            const delay = Math.min(2147483647, Math.max(0, outcome.nextRetryAt - now()));
+            timer = schedule(() => { timer = undefined; if (!stopped) sync(); }, delay);
+        },
+        stop() { stopped = true; clear(); }
+    };
+}
+
 export function isOfflineSyncEnabled(pageUrl = globalThis.location?.href, deployment = deploymentCloud, storage = globalThis.localStorage) {
     if (pageUrl) {
         try {
@@ -83,7 +99,9 @@ export async function readCurriculumCatalog(client, includeReview = false) {
 
 async function currentSession(client) {
     const { data, error } = await client.auth.getSession();
-    if (error) throw new Error('無法確認登入狀態。請檢查連線後重試。');
+    if (error) throw Object.assign(new Error('無法確認登入狀態。請檢查連線後重試。'), {
+        retryable: isTransientNetworkError(error)
+    });
     const session = data.session;
     return session?.user?.id && !session.user.is_anonymous ? session : null;
 }
@@ -100,17 +118,22 @@ const CONFLICT_CODES = new Set(['PT409', '40001']);
 function isTransientNetworkError(error) {
     if (!error) return false;
     if (error.retryable === true || RETRYABLE_HTTP.has(error.status)) return true;
-    if (error.name === 'AbortError') return true;
+    if (error.name === 'AbortError' || error.name === 'TimeoutError') return true;
     const message = String(error.message ?? '');
     return /failed to fetch|networkerror|load failed|fetch failed|timeout/i.test(message);
 }
 
-async function readFamilyBackup(client, session) {
+function boundedFamilyRequest(request) {
+    return typeof request.abortSignal === 'function' ? request.abortSignal(AbortSignal.timeout(10000)) : request;
+}
+
+async function readFamilyBackup(client, session, bounded = false) {
     let data;
     let error;
+    let status;
     try {
-        ({ data, error } = await client.rpc('read_family_backup')
-            .setHeader('Authorization', `Bearer ${session.access_token}`));
+        const request = client.rpc('read_family_backup').setHeader('Authorization', `Bearer ${session.access_token}`);
+        ({ data, error, status } = await (bounded ? boundedFamilyRequest(request) : request));
     } catch (caught) {
         if (isTransientNetworkError(caught)) {
             throw Object.assign(new Error('無法讀取雲端資料。請檢查網路連線。', { cause: caught }), { retryable: true });
@@ -118,15 +141,18 @@ async function readFamilyBackup(client, session) {
         throw caught;
     }
     if (error) {
-        if (isTransientNetworkError(error)) {
+        // PostgREST returns the HTTP status alongside, not necessarily inside, the error.
+        if (RETRYABLE_HTTP.has(status) || isTransientNetworkError(error)) {
             throw Object.assign(new Error('無法讀取雲端資料。請檢查網路連線。', { cause: error }), {
-                retryable: true, status: error.status
+                retryable: true, status: status ?? error.status
             });
         }
         throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。', { cause: error });
     }
-    if (!Number.isSafeInteger(data?.revision)) throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。');
-    const backup = data.backup === null ? exportBackup({ getItem: () => null }) : validateBackup(data.backup);
+    if (!Number.isSafeInteger(data?.revision) || data.revision < 0 || (data.backup === null && data.revision !== 0)) {
+        throw new Error('無法讀取雲端資料。請檢查專案連線及資料庫設定。');
+    }
+    const backup = data.backup === null ? exportBackup({ getItem: () => null }, { local: false }) : validateBackup(data.backup);
     return { revision: data.revision, backup };
 }
 
@@ -168,26 +194,31 @@ export async function openFamilyStorage(client, onSessionLost = () => {}, onUnco
                 maxDelayMs: options.maxDelayMs,
                 async readBackup() {
                     const session = await activeSession();
-                    return readFamilyBackup(client, session);
+                    return readFamilyBackup(client, session, true);
                 },
                 async saveBackup({ expectedRevision, backup }) {
-                    const session = await activeSession();
                     let savedRevision;
                     let error;
+                    let status;
                     try {
-                        ({ data: savedRevision, error } = await client.rpc('save_family_backup', {
+                        const session = await activeSession();
+                        const request = client.rpc('save_family_backup', {
                             p_expected_revision: expectedRevision, p_backup: backup
-                        }).setHeader('Authorization', `Bearer ${session.access_token}`));
+                        }).setHeader('Authorization', `Bearer ${session.access_token}`);
+                        ({ data: savedRevision, error, status } = await boundedFamilyRequest(request));
                     } catch (caught) {
+                        if (!active) throw new Error(sessionChanged);
                         if (isTransientNetworkError(caught)) return { retryable: true };
                         throw caught;
                     }
                     if (!active) throw new Error(sessionChanged);
                     if (error) {
-                        if (CONFLICT_CODES.has(error.code) || error.status === 409) {
+                        if (CONFLICT_CODES.has(error.code) || status === 409 || error.status === 409) {
                             return { code: error.code, status: 409 };
                         }
-                        if (isTransientNetworkError(error)) return { retryable: true, status: error.status };
+                        if (RETRYABLE_HTTP.has(status) || isTransientNetworkError(error)) {
+                            return { retryable: true, status: status ?? error.status };
+                        }
                         throw new Error('這次儲存尚未確認。請稍後重試。', { cause: error });
                     }
                     return { revision: savedRevision };
@@ -462,11 +493,11 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
         reload.addEventListener('click', () => location.reload());
         const requeueConflict = document.createElement('button');
         requeueConflict.type = 'button';
-        requeueConflict.textContent = '保留本機修改並重送';
+        requeueConflict.textContent = '以本機草稿覆蓋雲端資料';
         requeueConflict.hidden = true;
         const discardConflict = document.createElement('button');
         discardConflict.type = 'button';
-        discardConflict.textContent = '放棄本機草稿、改用雲端版本';
+        discardConflict.textContent = '放棄這筆衝突草稿';
         discardConflict.hidden = true;
         actions.append(requeueConflict, discardConflict);
         let activeConflictDraft = null;
@@ -482,7 +513,7 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
             discardConflict.hidden = !hasResolver;
             explanation.setAttribute('data-error', '');
             explanation.textContent = hasResolver
-                ? '另一個裝置已儲存較新的雲端資料。請先下載未同步備份，再選擇「保留本機修改並重送」或「放棄本機草稿、改用雲端版本」。'
+                ? '另一個裝置已儲存較新的雲端資料。請先下載未同步備份。選擇覆蓋會以草稿取代雲端的詞庫、教學進度和習寫紀錄。'
                 : '這次修改已保留在此頁。請下載備份，再重新載入雲端資料。';
             draftNotice.hidden = false;
             window.addEventListener('beforeunload', protectDraft);
@@ -490,7 +521,10 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
         const canOffline = isOfflineSyncEnabled(page.href) &&
             typeof globalThis.indexedDB?.open === 'function' &&
             typeof globalThis.navigator?.locks?.request === 'function';
+        let context;
+        const retry = createOfflineRetry(() => { context?.sync?.().catch(() => {}); });
         const offlineStatusText = outcome => {
+            retry.update(outcome);
             if (outcome?.status === 'queued') {
                 status.textContent = '離線待同步：修改已安全暫存於本機 IndexedDB，連線恢復後會自動同步。';
                 syncNow.hidden = false;
@@ -505,7 +539,8 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
                 syncNow.hidden = true;
             }
         };
-        const context = await openFamilyStorage(client, () => {
+        context = await openFamilyStorage(client, () => {
+            retry.stop();
             draft = null;
             activeConflictDraft = null;
             window.removeEventListener('beforeunload', protectDraft);
@@ -527,10 +562,22 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
             requeueConflict.disabled = true;
             discardConflict.disabled = true;
             try {
+                const conflictId = activeConflictDraft.id;
                 const latest = await context.readLatest();
+                const { books, words, exams } = latest.backup.vocabulary;
+                const actionText = action === 'requeue'
+                    ? '這份草稿會取代雲端的詞庫、考卷、教學進度及習寫紀錄。確定覆蓋？'
+                    : '只放棄這筆草稿。後續待同步的修改會保留，可能包含同一份內容。確定放棄？';
+                const summary = '雲端版本 ' + latest.revision + ' 有 ' + books.length + ' 個班級、' +
+                    words.length + ' 個詞語、' + exams.length + ' 份考卷。';
+                if (!window.confirm(summary + '\n' + actionText)) {
+                    requeueConflict.disabled = false;
+                    discardConflict.disabled = false;
+                    return;
+                }
                 await context.resolveConflict({
                     action,
-                    expectedConflictId: activeConflictDraft.id,
+                    expectedConflictId: conflictId,
                     latestRevision: latest.revision
                 });
                 if (action === 'requeue') await context.sync();
@@ -554,14 +601,12 @@ export async function openPageStorage({ home = false, resumeSession = home } = {
                 showConflictNotice(context.conflictDraft.payload, context.conflictDraft);
                 offlineStatusText({ status: 'conflict', conflictDraft: context.conflictDraft });
             } else if (context.hasPending) {
-                if (globalThis.navigator?.onLine === false) {
-                    offlineStatusText({ status: 'queued' });
-                } else {
-                    context.sync().catch(() => {});
-                }
+                // The queue reports its persisted deadline even when the browser is offline.
+                context.sync().catch(() => {});
             }
         }
         window.addEventListener('pagehide', event => {
+            retry.stop();
             if (event.persisted) {
                 main.hidden = true;
                 context.close?.();
